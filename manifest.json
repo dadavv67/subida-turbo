@@ -1,9 +1,18 @@
 {
   "name": "Subida Turbo",
   "short_name": "Subida Turbo",
+  "description": "Jogo de corrida com upgrades para chegar cada vez mais longe.",
   "start_url": "index.html",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#1a1a2e",
-  "theme_color": "#1a1a2e"
+  "theme_color": "#1a1a2e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
