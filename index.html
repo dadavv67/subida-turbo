@@ -70,4 +70,159 @@ const stages = [
   { name: "Deserto Dourado", groundTop: "#f39c12", groundFill: "#d35400", amp1: 95, freq1: 0.005, amp2: 35, freq2: 0.015, gravity: 0.32 }
 ];
 const stars = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random() * 0.5, size: Math.random() * 2 + 1 }));
-  
+  const btnGas = document.getElementById('btn-gas'), btnBrake = document.getElementById('btn-brake');
+btnGas.addEventListener('touchstart', (e) => { e.preventDefault(); gas = true; });
+btnGas.addEventListener('touchend', () => gas = false);
+btnBrake.addEventListener('touchstart', (e) => { e.preventDefault(); brake = true; });
+btnBrake.addEventListener('touchend', () => brake = false);
+window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'd') gas = true; if (e.key === 'ArrowLeft' || e.key === 'a') brake = true; });
+window.addEventListener('keyup', (e) => { if (e.key === 'ArrowRight' || e.key === 'd') gas = false; if (e.key === 'ArrowLeft' || e.key === 'a') brake = false; });
+
+function selectStage(idx) {
+  currentStage = idx;
+  document.getElementById('st-0').classList.toggle('active', idx === 0);
+  document.getElementById('st-1').classList.toggle('active', idx === 1);
+}
+function updateMenuUI() {
+  document.getElementById('coins-txt').innerText = coins;
+  ['engine', 'fuel', 'tires'].forEach(t => {
+    document.getElementById(`lvl-${t}`).innerText = upgrades[t];
+    document.getElementById(`cost-${t}`).innerText = `$${upgrades[t] * 50}`;
+  });
+}
+function buyUpgrade(type) {
+  let cost = upgrades[type] * 50;
+  if (coins >= cost) { coins -= cost; upgrades[type]++; localStorage.setItem('st_coins', coins); localStorage.setItem('st_upg', JSON.stringify(upgrades)); updateMenuUI(); }
+}
+function getTerrainY(x) {
+  const st = stages[currentStage], diff = Math.min(2.2, 1 + x / 15000);
+  return canvas.height * 0.65 + (Math.sin(x * st.freq1) * st.amp1 + Math.cos(x * st.freq2) * st.amp2) * diff;
+}
+function spawnItems(fromX, toX) {
+  for (let x = fromX; x < toX; x += 250) {
+    if (Math.random() < 0.7) items.push({ x: x, type: 'coin', collected: false });
+    if (x % 1500 === 0) items.push({ x: x + 100, type: 'fuel', collected: false });
+  }
+}
+function startGame() {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('stage-txt').innerText = stages[currentStage].name;
+  car.x = 150; car.vx = 0; car.maxFuel = 100 + (upgrades.fuel - 1) * 35; car.fuel = car.maxFuel; timeOfDay = 0;
+  items = []; spawnItems(400, 5000); playing = true;
+}
+function gameOver(reason) {
+  playing = false; localStorage.setItem('st_coins', coins);
+  document.getElementById('menu-status').innerText = reason;
+  document.getElementById('menu').style.display = 'flex'; updateMenuUI();
+}
+function lerpColor(a, b, amount) {
+  const ah = parseInt(a.replace(/#/g, ''), 16), ar = ah >> 16, ag = ah >> 8 & 0xff, ab = ah & 0xff;
+  const bh = parseInt(b.replace(/#/g, ''), 16), br = bh >> 16, bg = bh >> 8 & 0xff, bb = bh & 0xff;
+  return '#' + ((1 << 24) + ((ar + amount * (br - ar)) << 16) + ((ag + amount * (bg - ag)) << 8) + (ab + amount * (bb - ab)) | 0).toString(16).slice(1);
+}
+function drawDetailedCar(isNight) {
+  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.angle);
+  if (isNight > 0.4) {
+    let grad = ctx.createLinearGradient(35, -12, 220, -12);
+    grad.addColorStop(0, `rgba(255, 255, 200, ${isNight * 0.7})`); grad.addColorStop(1, "rgba(255, 255, 200, 0)");
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(35, -14); ctx.lineTo(220, -45); ctx.lineTo(220, 25); ctx.lineTo(35, -6); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#7f8c8d"; ctx.fillRect(-44, -10, 8, 5);
+  if (gas && car.fuel > 0) {
+    ctx.fillStyle = "rgba(200, 200, 200, 0.6)"; ctx.beginPath();
+    ctx.arc(-50 - Math.random() * 10, -8 + (Math.random() - 0.5) * 6, 4 + Math.random() * 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#c0392b"; ctx.fillRect(-38, -28, 6, 12); ctx.fillRect(-44, -31, 16, 4);
+  ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(-24, -16); ctx.lineTo(-14, -32); ctx.lineTo(12, -32); ctx.lineTo(24, -16); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#81ecec";
+  ctx.beginPath(); ctx.moveTo(-20, -17); ctx.lineTo(-12, -29); ctx.lineTo(-2, -29); ctx.lineTo(-2, -17); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(2, -17); ctx.lineTo(2, -29); ctx.lineTo(10, -29); ctx.lineTo(20, -17); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(5, -26); ctx.lineTo(12, -19); ctx.stroke();
+  ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.roundRect(-38, -17, 76, 15, 5); ctx.fill();
+  ctx.fillStyle = "#f1c40f"; ctx.fillRect(-35, -10, 70, 3);
+  ctx.fillStyle = "#2c3e50"; ctx.fillRect(-4, -14, 6, 2);
+  ctx.fillStyle = "#34495e"; ctx.fillRect(-41, -9, 6, 7); ctx.fillRect(35, -9, 6, 7);
+  ctx.fillStyle = isNight > 0.4 ? "#fff" : "#f1c40f"; ctx.fillRect(35, -15, 4, 5);
+  ctx.fillStyle = brake ? "#ff0000" : "#900"; ctx.fillRect(-39, -15, 3, 5);
+  [-22, 22].forEach(wx => {
+    ctx.save(); ctx.translate(wx, -2); ctx.rotate(car.x * 0.05);
+    ctx.fillStyle = "#1e272e"; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#bdc3c7"; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#2f3640"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function update() {
+  if (!playing) return;
+  timeOfDay += 0.0008;
+  const st = stages[currentStage];
+  let maxSpeed = 8 + (upgrades.engine - 1) * 1.8, accel = 0.22 + (upgrades.engine - 1) * 0.04, grip = 0.98 + (upgrades.tires - 1) * 0.003;
+  let y1 = getTerrainY(car.x - 15), y2 = getTerrainY(car.x + 15);
+  car.angle = Math.atan2(y2 - y1, 30); car.y = (y1 + y2) / 2;
+  car.vx += Math.sin(car.angle) * st.gravity;
+  if (gas && car.fuel > 0) { car.vx += accel; car.fuel -= 0.12; }
+  if (brake) car.vx -= accel * 0.8;
+  car.vx *= Math.min(0.992, grip);
+  if (car.vx > maxSpeed) car.vx = maxSpeed; if (car.vx < -4) car.vx = -4;
+  car.x += car.vx; if (car.x < 50) { car.x = 50; car.vx = 0; }
+  if (items.length > 0 && car.x + 1500 > items[items.length - 1].x) spawnItems(items[items.length - 1].x + 250, car.x + 3000);
+  items.forEach(item => {
+    if (!item.collected && Math.abs(car.x - item.x) < 40) {
+      item.collected = true;
+      if (item.type === 'coin') coins += 10; else if (item.type === 'fuel') car.fuel = car.maxFuel;
+    }
+  });
+  document.getElementById('coins-txt').innerText = coins;
+  document.getElementById('dist-txt').innerText = Math.floor(car.x / 10);
+  let fuelPct = Math.max(0, (car.fuel / car.maxFuel) * 100);
+  document.getElementById('fuel-fill').style.width = fuelPct + '%';
+  document.getElementById('fuel-fill').style.background = fuelPct < 25 ? '#e74c3c' : '#2ecc71';
+  if (car.fuel <= 0 && Math.abs(car.vx) < 0.2) gameOver("⛽ Acabou o combustível!");
+}
+function draw() {
+  let nightFactor = (Math.sin(timeOfDay - Math.PI / 2) + 1) / 2;
+  let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  skyGrad.addColorStop(0, lerpColor("#2980b9", "#090d16", nightFactor));
+  skyGrad.addColorStop(1, lerpColor("#6dd5fa", "#1c2833", nightFactor));
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (nightFactor > 0.3) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${(nightFactor - 0.3) * 1.4})`;
+    stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x * canvas.width, s.y * canvas.height, s.size, 0, Math.PI * 2); ctx.fill(); });
+  }
+  let celestialY = canvas.height * 0.2 + Math.sin(timeOfDay) * 60;
+  ctx.fillStyle = nightFactor < 0.5 ? "#f1c40f" : "#ecf0f1";
+  ctx.beginPath(); ctx.arc(canvas.width * 0.75, celestialY, nightFactor < 0.5 ? 28 : 22, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  let camX = car.x - canvas.width * 0.25; ctx.translate(-camX, 0);
+  const st = stages[currentStage];
+  ctx.beginPath(); ctx.moveTo(camX, canvas.height);
+  for (let x = camX; x <= camX + canvas.width + 20; x += 15) ctx.lineTo(x, getTerrainY(x));
+  ctx.lineTo(camX + canvas.width + 20, canvas.height); ctx.closePath();
+  ctx.fillStyle = lerpColor(st.groundFill, "#1e1611", nightFactor * 0.6); ctx.fill();
+  ctx.strokeStyle = lerpColor(st.groundTop, "#145a32", nightFactor * 0.5); ctx.lineWidth = 10;
+  ctx.beginPath();
+  for (let x = camX; x <= camX + canvas.width + 20; x += 15) {
+    let y = getTerrainY(x); if (x === camX) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  items.forEach(item => {
+    if (item.collected || item.x < camX - 50 || item.x > camX + canvas.width + 50) return;
+    let iy = getTerrainY(item.x) - 22;
+    if (item.type === 'coin') {
+      ctx.fillStyle = "#f1c40f"; ctx.beginPath(); ctx.arc(item.x, iy, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#d35400"; ctx.lineWidth = 2; ctx.stroke();
+    } else {
+      ctx.fillStyle = "#e74c3c"; ctx.fillRect(item.x - 10, iy - 12, 20, 24);
+      ctx.fillStyle = "#fff"; ctx.fillText("⛽", item.x - 7, iy + 5);
+    }
+  });
+  drawDetailedCar(nightFactor);
+  ctx.restore();
+}
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+updateMenuUI(); loop();
+</script>
+</body>
+</html>
+
