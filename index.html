@@ -242,7 +242,7 @@
             if (gasolina <= 0) { dispararGameOver('⛽ SEM GASOLINA!', 'O combustível acabou!'); return; }
 
             const bioma = getBiomaAtual();
-            const velMax = 13 + nivelMotor * 2.0, acel = 0.24 + nivelMotor * 0.045, gravidade = bioma.grav;
+            const velMax = 9.5 + nivelMotor * 2.0, acel = 0.24 + nivelMotor * 0.045, gravidade = bioma.grav;
             const inc = inclinacaoTerreno(carro.x);
 
             if (carro.noChao) {
