@@ -1,153 +1,202 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Subida Turbo 2.0</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body { background: #111; font-family: sans-serif; overflow: hidden; touch-action: none; }
-    canvas { display: block; width: 100vw; height: 100vh; }
-    #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; color: white; text-shadow: 2px 2px 0 #000; pointer-events: none; }
-    .box { background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 10px; font-size: 14px; }
-    #fuel-bar { width: 120px; height: 14px; background: #333; border: 2px solid #fff; border-radius: 7px; overflow: hidden; margin-top: 4px; }
-    #fuel-fill { width: 100%; height: 100%; background: #2ecc71; transition: width 0.1s; }
-    .btn-pedal { position: absolute; bottom: 20px; width: 90px; height: 90px; background: rgba(255, 255, 255, 0.25); border: 3px solid rgba(255,255,255,0.6); border-radius: 50%; color: white; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; }
-    .btn-pedal:active { background: rgba(255, 255, 255, 0.5); transform: scale(0.95); }
-    #btn-brake { left: 20px; }
-    #btn-gas { right: 20px; }
-    #menu { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; padding: 20px; text-align: center; }
-    h1 { font-size: 32px; color: #f1c40f; margin-bottom: 5px; text-transform: uppercase; }
-    .subtitle { color: #ccc; margin-bottom: 15px; font-size: 14px; }
-    .stage-select { display: flex; gap: 10px; margin-bottom: 15px; }
-    .stage-btn { padding: 10px 15px; border: 2px solid #555; border-radius: 8px; background: #222; color: white; font-weight: bold; cursor: pointer; }
-    .stage-btn.active { border-color: #f1c40f; background: #3d320a; }
-    .upgrades { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 320px; margin-bottom: 20px; }
-    .upg-btn { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #2c3e50; border: none; border-radius: 8px; color: white; font-size: 15px; font-weight: bold; }
-    .upg-btn span { color: #f1c40f; }
-    #btn-play { padding: 15px 40px; font-size: 20px; font-weight: bold; background: #27ae60; color: white; border: none; border-radius: 12px; box-shadow: 0 4px 0 #1e8449; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Subida Turbo</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87CEEB; font-family: Arial, sans-serif; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #hud { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: bold; font-size: 20px; text-shadow: 2px 2px 4px #000; pointer-events: none; }
+        .hud-box { background: rgba(0,0,0,0.5); padding: 8px 15px; border-radius: 10px; pointer-events: auto; }
+        #btn-loja-hud { background: #ff9800; border: none; color: #fff; font-weight: bold; padding: 8px 15px; border-radius: 10px; font-size: 16px; }
+        .controles { position: absolute; bottom: 20px; width: 100%; padding: 0 25px; display: flex; justify-content: space-between; pointer-events: none; }
+        .pedal { width: 90px; height: 90px; border-radius: 50%; border: 4px solid #fff; color: #fff; font-weight: bold; font-size: 15px; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.4); opacity: 0.85; }
+        #btn-freio { background: #e53935; }
+        #btn-acelerar { background: #43a047; }
+        .pedal:active { transform: scale(0.92); opacity: 1; }
+        .modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.85); color: #fff; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 10; }
+        .modal h2 { margin-top: 0; font-size: 28px; color: #ffeb3b; }
+        .saldo-destaque { font-size: 22px; background: #333; padding: 10px 20px; border-radius: 12px; margin-bottom: 20px; border: 2px solid #ffd700; }
+        .upgrade-item { background: #222; border: 2px solid #555; border-radius: 12px; padding: 12px 20px; margin: 8px 0; width: 100%; max-width: 340px; display: flex; justify-content: space-between; align-items: center; }
+        button.acao { background: #4caf50; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 16px; }
+        button.acao:disabled { background: #666; }
+        button.fechar { background: #2196f3; margin-top: 20px; width: 200px; padding: 14px; font-size: 18px; }
+    </style>
 </head>
 <body>
-  <canvas id="game"></canvas>
-  <div id="hud">
-    <div class="box">
-      <div>💰 Moedas: <span id="coins-txt">0</span></div>
-      <div>📏 Distância: <span id="dist-txt">0</span>m</div>
-      <div>🗺️ Fase: <span id="stage-txt">Colinas</span></div>
+    <div id="hud">
+        <div class="hud-box">🪙 <span id="moedas-hud">0</span> | 📏 <span id="distancia-hud">0</span>m</div>
+        <button id="btn-loja-hud" onclick="abrirUpgrades()">🔧 UPGRADES</button>
     </div>
-    <div class="box">
-      <div>⛽ Combustível</div>
-      <div id="fuel-bar"><div id="fuel-fill"></div></div>
+    <canvas id="jogo"></canvas>
+    <div class="controles">
+        <div id="btn-freio" class="pedal">FREIO<br>(Gira ↓)</div>
+        <div id="btn-acelerar" class="pedal">ACELERAR<br>(Gira ↑)</div>
     </div>
-  </div>
-  <div id="btn-brake" class="btn-pedal">FREIO</div>
-  <div id="btn-gas" class="btn-pedal">ACELERAR</div>
-  <div id="menu">
-    <h1>Subida Turbo</h1>
-    <div class="subtitle" id="menu-status">Escolha a fase e melhore seu carro!</div>
-    <div class="stage-select">
-      <button class="stage-btn active" id="st-0" onclick="selectStage(0)">🌲 Colinas</button>
-      <button class="stage-btn" id="st-1" onclick="selectStage(1)">🏜️ Deserto</button>
+      <div id="tela-upgrades" class="modal">
+        <h2>🔧 GARAGEM TURBO</h2>
+        <div class="saldo-destaque">Suas Moedas: 🪙 <span id="moedas-upgrade">0</span></div>
+        <div class="upgrade-item">
+            <div style="text-align:left"><strong>Motor (Velocidade)</strong><br><small>Nível <span id="lvl-motor">1</span></small></div>
+            <button class="acao" id="btn-up-motor" onclick="comprarUpgrade('motor')">🪙 <span id="custo-motor">50</span></button>
+        </div>
+        <div class="upgrade-item">
+            <div style="text-align:left"><strong>Asas / Turbo (Voo)</strong><br><small>Nível <span id="lvl-turbo">1</span></small></div>
+            <button class="acao" id="btn-up-turbo" onclick="comprarUpgrade('turbo')">🪙 <span id="custo-turbo">50</span></button>
+        </div>
+        <button class="acao fechar" onclick="fecharUpgrades()">CORRER ▶</button>
     </div>
-    <div class="upgrades">
-      <button class="upg-btn" onclick="buyUpgrade('engine')"><div>⚡ Motor (Nv.<span id="lvl-engine">1</span>)</div><span id="cost-engine">$50</span></button>
-      <button class="upg-btn" onclick="buyUpgrade('fuel')"><div>⛽ Tanque (Nv.<span id="lvl-fuel">1</span>)</div><span id="cost-fuel">$50</span></button>
-      <button class="upg-btn" onclick="buyUpgrade('tires')"><div>🛞 Pneus (Nv.<span id="lvl-tires">1</span>)</div><span id="cost-tires">$50</span></button>
-    </div>
-    <button id="btn-play" onclick="startGame()">CORRER!</button>
-  </div>
-<script>
-const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
-function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-window.addEventListener('resize', resize); resize();
-let coins = parseInt(localStorage.getItem('st_coins')) || 100;
-let upgrades = JSON.parse(localStorage.getItem('st_upg')) || { engine: 1, fuel: 1, tires: 1 };
-let currentStage = 0, playing = false, gas = false, brake = false, items = [], timeOfDay = 0;
-let car = { x: 100, y: 0, vx: 0, angle: 0, fuel: 100, maxFuel: 100 };
-const stages = [
-  { name: "Colinas Verdes", groundTop: "#2ecc71", groundFill: "#5d4037", amp1: 60, freq1: 0.004, amp2: 25, freq2: 0.012, gravity: 0.35 },
-  { name: "Deserto Dourado", groundTop: "#f39c12", groundFill: "#d35400", amp1: 95, freq1: 0.005, amp2: 35, freq2: 0.015, gravity: 0.32 }
-];
-const stars = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random() * 0.5, size: Math.random() * 2 + 1 }));
-  const btnGas = document.getElementById('btn-gas'), btnBrake = document.getElementById('btn-brake');
-btnGas.addEventListener('touchstart', (e) => { e.preventDefault(); gas = true; });
-btnGas.addEventListener('touchend', () => gas = false);
-btnBrake.addEventListener('touchstart', (e) => { e.preventDefault(); brake = true; });
-btnBrake.addEventListener('touchend', () => brake = false);
-window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'd') gas = true; if (e.key === 'ArrowLeft' || e.key === 'a') brake = true; });
-window.addEventListener('keyup', (e) => { if (e.key === 'ArrowRight' || e.key === 'd') gas = false; if (e.key === 'ArrowLeft' || e.key === 'a') brake = false; });
 
-function selectStage(idx) {
-  currentStage = idx;
-  document.getElementById('st-0').classList.toggle('active', idx === 0);
-  document.getElementById('st-1').classList.toggle('active', idx === 1);
-}
-function updateMenuUI() {
-  document.getElementById('coins-txt').innerText = coins;
-  ['engine', 'fuel', 'tires'].forEach(t => {
-    document.getElementById(`lvl-${t}`).innerText = upgrades[t];
-    document.getElementById(`cost-${t}`).innerText = `$${upgrades[t] * 50}`;
-  });
-}
-function buyUpgrade(type) {
-  let cost = upgrades[type] * 50;
-  if (coins >= cost) { coins -= cost; upgrades[type]++; localStorage.setItem('st_coins', coins); localStorage.setItem('st_upg', JSON.stringify(upgrades)); updateMenuUI(); }
-}
-function getTerrainY(x) {
-  const st = stages[currentStage], diff = Math.min(2.2, 1 + x / 15000);
-  return canvas.height * 0.65 + (Math.sin(x * st.freq1) * st.amp1 + Math.cos(x * st.freq2) * st.amp2) * diff;
-}
-function spawnItems(fromX, toX) {
-  for (let x = fromX; x < toX; x += 250) {
-    if (Math.random() < 0.7) items.push({ x: x, type: 'coin', collected: false });
-    if (x % 1500 === 0) items.push({ x: x + 100, type: 'fuel', collected: false });
-  }
-}
-function startGame() {
-  document.getElementById('menu').style.display = 'none';
-  document.getElementById('stage-txt').innerText = stages[currentStage].name;
-  car.x = 150; car.vx = 0; car.maxFuel = 100 + (upgrades.fuel - 1) * 35; car.fuel = car.maxFuel; timeOfDay = 0;
-  items = []; spawnItems(400, 5000); playing = true;
-}
-function gameOver(reason) {
-  playing = false; localStorage.setItem('st_coins', coins);
-  document.getElementById('menu-status').innerText = reason;
-  document.getElementById('menu').style.display = 'flex'; updateMenuUI();
-}
-function lerpColor(a, b, amount) {
-  const ah = parseInt(a.replace(/#/g, ''), 16), ar = ah >> 16, ag = ah >> 8 & 0xff, ab = ah & 0xff;
-  const bh = parseInt(b.replace(/#/g, ''), 16), br = bh >> 16, bg = bh >> 8 & 0xff, bb = bh & 0xff;
-  return '#' + ((1 << 24) + ((ar + amount * (br - ar)) << 16) + ((ag + amount * (bg - ag)) << 8) + (ab + amount * (bb - ab)) | 0).toString(16).slice(1);
-}
-function drawDetailedCar(isNight) {
-  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.angle);
-  if (isNight > 0.4) {
-    let grad = ctx.createLinearGradient(35, -12, 220, -12);
-    grad.addColorStop(0, `rgba(255, 255, 200, ${isNight * 0.7})`); grad.addColorStop(1, "rgba(255, 255, 200, 0)");
-    ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(35, -14); ctx.lineTo(220, -45); ctx.lineTo(220, 25); ctx.lineTo(35, -6); ctx.closePath(); ctx.fill();
-  }
-  ctx.fillStyle = "#7f8c8d"; ctx.fillRect(-44, -10, 8, 5);
-  if (gas && car.fuel > 0) {
-    ctx.fillStyle = "rgba(200, 200, 200, 0.6)"; ctx.beginPath();
-    ctx.arc(-50 - Math.random() * 10, -8 + (Math.random() - 0.5) * 6, 4 + Math.random() * 4, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = "#c0392b"; ctx.fillRect(-38, -28, 6, 12); ctx.fillRect(-44, -31, 16, 4);
-  ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(-24, -16); ctx.lineTo(-14, -32); ctx.lineTo(12, -32); ctx.lineTo(24, -16); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#81ecec";
-  ctx.beginPath(); ctx.moveTo(-20, -17); ctx.lineTo(-12, -29); ctx.lineTo(-2, -29); ctx.lineTo(-2, -17); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(2, -17); ctx.lineTo(2, -29); ctx.lineTo(10, -29); ctx.lineTo(20, -17); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(5, -26); ctx.lineTo(12, -19); ctx.stroke();
-  ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.roundRect(-38, -17, 76, 15, 5); ctx.fill();
-  ctx.fillStyle = "#f1c40f"; ctx.fillRect(-35, -10, 70, 3);
-  ctx.fillStyle = "#2c3e50"; ctx.fillRect(-4, -14, 6, 2);
-  ctx.fillStyle = "#34495e"; ctx.fillRect(-41, -9, 6, 7); ctx.fillRect(35, -9, 6, 7);
-  ctx.fillStyle = isNight > 0.4 ? "#fff" : "#f1c40f"; ctx.fillRect(35, -15, 4, 5);
-  ctx.fillStyle = brake ? "#ff0000" : "#900"; ctx.fillRect(-39, -15, 3, 5);
-  [-22, 22].forEach(wx => {
-    ctx.save(); ctx.translate(wx, -2); ctx.rotate(car.x * 0.05);
-    ctx.fillStyle = "#1e272e"; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#bdc3c7"; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+    <div id="tela-gameover" class="modal">
+        <h2 style="color:#ff5252">💥 VOCÊ CAPOTOU!</h2>
+        <p style="font-size:18px">Caiu de cabeça para baixo!</p>
+        <div class="saldo-destaque">Moedas Totais: 🪙 <span id="moedas-gameover">0</span></div>
+        <button class="acao fechar" onclick="abrirUpgrades()">IR PARA UPGRADES</button>
+        <button class="acao fechar" style="background:#4caf50; margin-top:10px" onclick="reiniciarCorrida()">TENTAR DE NOVO</button>
+    </div>
+      <script>
+        const canvas = document.getElementById('jogo');
+        const ctx = canvas.getContext('2d');
+        function redimensionar() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', redimensionar); redimensionar();
+
+        let moedas = parseInt(localStorage.getItem('st_moedas')) || 0;
+        let nivelMotor = parseInt(localStorage.getItem('st_motor')) || 1;
+        let nivelTurbo = parseInt(localStorage.getItem('st_turbo')) || 1;
+        let pausado = false, gameOverAtivo = false, acelerando = false, freiando = false;
+        let moedasPista = [], proximaMoedaX = 400;
+        const carro = { x: 150, y: 200, vx: 0, vy: 0, angulo: 0, velAngular: 0, noChao: false };
+
+        const btnAcel = document.getElementById('btn-acelerar');
+        const btnFreio = document.getElementById('btn-freio');
+        btnAcel.addEventListener('touchstart', e => { e.preventDefault(); acelerando = true; });
+        btnAcel.addEventListener('touchend', () => acelerando = false);
+        btnFreio.addEventListener('touchstart', e => { e.preventDefault(); freiando = true; });
+        btnFreio.addEventListener('touchend', () => freiando = false);
+        window.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'd') acelerando = true; if (e.key === 'ArrowLeft' || e.key === 'a') freiando = true; });
+        window.addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === 'd') acelerando = false; if (e.key === 'ArrowLeft' || e.key === 'a') freiando = false; });
+
+        function alturaTerreno(x) {
+            const base = canvas.height * 0.68, dif = Math.min(2.2, 1 + x / 15000);
+            return base + Math.sin(x * 0.004) * 75 * dif + Math.sin(x * 0.011) * 35 * dif + Math.cos(x * 0.002) * 50;
+        }
+        function inclinacaoTerreno(x) { return Math.atan2(alturaTerreno(x + 10) - alturaTerreno(x - 10), 20); }
+
+        function gerarMoedas() {
+            while (proximaMoedaX < carro.x + canvas.width + 500) {
+                moedasPista.push({ x: proximaMoedaX, y: alturaTerreno(proximaMoedaX) - 35, coletada: false });
+                proximaMoedaX += 180 + Math.random() * 140;
+            }
+        }
+
+        function salvarEAtualizarUI() {
+            localStorage.setItem('st_moedas', moedas); localStorage.setItem('st_motor', nivelMotor); localStorage.setItem('st_turbo', nivelTurbo);
+            document.getElementById('moedas-hud').innerText = moedas;
+            document.getElementById('moedas-upgrade').innerText = moedas;
+            document.getElementById('moedas-gameover').innerText = moedas;
+            const cM = nivelMotor * 50, cT = nivelTurbo * 50;
+            document.getElementById('lvl-motor').innerText = nivelMotor; document.getElementById('custo-motor').innerText = cM;
+            document.getElementById('btn-up-motor').disabled = moedas < cM;
+            document.getElementById('lvl-turbo').innerText = nivelTurbo; document.getElementById('custo-turbo').innerText = cT;
+            document.getElementById('btn-up-turbo').disabled = moedas < cT;
+        }
+
+        function comprarUpgrade(tipo) {
+            if (tipo === 'motor' && moedas >= nivelMotor * 50) { moedas -= nivelMotor * 50; nivelMotor++; }
+            if (tipo === 'turbo' && moedas >= nivelTurbo * 50) { moedas -= nivelTurbo * 50; nivelTurbo++; }
+            salvarEAtualizarUI();
+        }
+        function abrirUpgrades() { pausado = true; salvarEAtualizarUI(); document.getElementById('tela-gameover').style.display = 'none'; document.getElementById('tela-upgrades').style.display = 'flex'; }
+        function fecharUpgrades() { document.getElementById('tela-upgrades').style.display = 'none'; pausado = false; if (gameOverAtivo) reiniciarCorrida(); }
+        function dispararGameOver() { gameOverAtivo = true; pausado = true; salvarEAtualizarUI(); document.getElementById('tela-gameover').style.display = 'flex'; }
+
+        function reiniciarCorrida() {
+            carro.x = 150; carro.y = alturaTerreno(150) - 30; carro.vx = 0; carro.vy = 0; carro.angulo = 0; carro.velAngular = 0;
+            moedasPista = []; proximaMoedaX = 400; gameOverAtivo = false; pausado = false;
+            document.getElementById('tela-gameover').style.display = 'none'; document.getElementById('tela-upgrades').style.display = 'none';
+        }
+
+        function atualizar() {
+            if (pausado || gameOverAtivo) return;
+            const velMax = 14 + nivelMotor * 2.5, acel = 0.28 + nivelMotor * 0.05, inc = inclinacaoTerreno(carro.x);
+
+            if (carro.noChao) {
+                if (acelerando) carro.vx = Math.min(velMax, carro.vx + acel);
+                else if (freiando) carro.vx = Math.max(-5, carro.vx - 0.35);
+                else carro.vx *= 0.985;
+
+                const limVoo = Math.max(8, 13 - nivelTurbo * 0.6);
+                if (inc < -0.22 && carro.vx > limVoo && acelerando) {
+                    carro.vy = -(carro.vx * Math.abs(inc)) * (1.1 + nivelTurbo * 0.15);
+                    carro.noChao = false; carro.velAngular = -0.02;
+                } else { carro.angulo = inc; carro.velAngular = 0; }
+            } else {
+                if (acelerando) { carro.velAngular -= 0.0045; carro.vx += 0.04; }
+                if (freiando) carro.velAngular += 0.0045;
+                carro.velAngular *= 0.96; carro.angulo += carro.velAngular;
+            }
+
+            carro.vy += 0.42; carro.x += carro.vx; carro.y += carro.vy;
+            if (carro.x < 50) { carro.x = 50; carro.vx = 0; }
+
+            const chaoY = alturaTerreno(carro.x);
+            if (carro.y + 18 >= chaoY) {
+                if (Math.abs(Math.atan2(Math.sin(carro.angulo), Math.cos(carro.angulo))) > 1.75) {
+                    carro.y = chaoY - 12; dispararGameOver(); return;
+                }
+                carro.y = chaoY - 18; carro.vy = 0; carro.noChao = true;
+            } else { carro.noChao = false; }
+
+            gerarMoedas();
+            for (let m of moedasPista) {
+                if (!m.coletada && Math.hypot(carro.x - m.x, carro.y - m.y) < 48) { m.coletada = true; moedas += 10; salvarEAtualizarUI(); }
+            }
+            document.getElementById('distancia-hud').innerText = Math.floor(carro.x / 20);
+        }
+
+        function desenhar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const camX = carro.x - canvas.width * 0.28;
+
+            ctx.beginPath(); ctx.moveTo(0, canvas.height);
+            for (let sx = 0; sx <= canvas.width + 20; sx += 15) ctx.lineTo(sx, alturaTerreno(camX + sx));
+            ctx.lineTo(canvas.width, canvas.height); ctx.closePath(); ctx.fillStyle = '#5d4037'; ctx.fill();
+
+            ctx.beginPath();
+            for (let sx = 0; sx <= canvas.width + 20; sx += 15) {
+                const wy = alturaTerreno(camX + sx);
+                if (sx === 0) ctx.moveTo(sx, wy); else ctx.lineTo(sx, wy);
+            }
+            ctx.lineWidth = 10; ctx.strokeStyle = '#4caf50'; ctx.stroke();
+
+            for (let m of moedasPista) {
+                if (!m.coletada && m.x > camX - 50 && m.x < camX + canvas.width + 50) {
+                    ctx.beginPath(); ctx.arc(m.x - camX, m.y, 14, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffd700'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ff8f00'; ctx.stroke();
+                }
+            }
+
+            ctx.save(); ctx.translate(carro.x - camX, carro.y); ctx.rotate(carro.angulo);
+            ctx.fillStyle = '#e53935'; ctx.fillRect(-32, -16, 64, 22);
+            ctx.fillStyle = '#b71c1c'; ctx.fillRect(-15, -30, 32, 16);
+            ctx.fillStyle = '#bbdefb'; ctx.fillRect(-2, -27, 15, 11);
+            ctx.fillStyle = '#212121';
+            ctx.beginPath(); ctx.arc(-20, 10, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(20, 10, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#bdbdbd';
+            ctx.beginPath(); ctx.arc(-20, 10, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(20, 10, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        function loop() { atualizar(); desenhar(); requestAnimationFrame(loop); }
+        salvarEAtualizarUI(); reiniciarCorrida(); loop();
+    </script>
+</body>
+</html>
+; ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#2f3640"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke();
     ctx.restore();
   });
