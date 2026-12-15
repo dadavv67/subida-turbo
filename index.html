@@ -15,8 +15,8 @@
         #barra-gas-fill { width: 100%; height: 100%; background: #4caf50; transition: width 0.1s; }
         #btn-loja-hud { background: #ff9800; border: 2px solid #fff; color: #fff; font-weight: bold; padding: 10px 14px; border-radius: 10px; font-size: 15px; pointer-events: auto; cursor: pointer; z-index: 6; }
         .controles { position: absolute; bottom: 20px; width: 100%; padding: 0 25px; display: flex; justify-content: space-between; pointer-events: none; z-index: 4; }
-        .pedal { width: 92px; height: 92px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.85); color: #fff; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; pointer-events: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); opacity: 0.85; }
-        #btn-freio { background: #d32f2f; }
+        .pedal { width: 95px; height: 95px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.85); color: #fff; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; pointer-events: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); opacity: 0.88; }
+        #btn-pulo { background: #1e88e5; }
         #btn-acelerar { background: #388e3c; }
         .pedal:active { transform: scale(0.92); opacity: 1; }
         .modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.9); color: #fff; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 20; }
@@ -38,9 +38,10 @@
     </div>
     <canvas id="jogo"></canvas>
     <div class="controles">
-        <div id="btn-freio" class="pedal">FREAR</div>
+        <div id="btn-pulo" class="pedal">PULAR ⬆</div>
         <div id="btn-acelerar" class="pedal">ACELERAR</div>
     </div>
+
 
         <div id="tela-upgrades" class="modal">
         <h2>🔧 GARAGEM TURBO</h2>
@@ -50,7 +51,7 @@
             <button class="acao" id="btn-up-motor" onclick="comprarUpgrade('motor')">🪙 <span id="custo-motor">50</span></button>
         </div>
         <div class="upgrade-item">
-            <div style="text-align:left"><strong>Suspensão e Pneus</strong><br><small>Nível <span id="lvl-susp">1</span></small></div>
+            <div style="text-align:left"><strong>Molas (Altura do Pulo)</strong><br><small>Nível <span id="lvl-susp">1</span></small></div>
             <button class="acao" id="btn-up-susp" onclick="comprarUpgrade('susp')">🪙 <span id="custo-susp">50</span></button>
         </div>
         <div class="upgrade-item">
@@ -61,12 +62,13 @@
     </div>
 
     <div id="tela-gameover" class="modal">
-        <h2 id="titulo-gameover" style="color:#ff5252">💥 CAPOTOU!</h2>
-        <p id="texto-gameover" style="font-size:18px">Você caiu de cabeça para baixo!</p>
+        <h2 id="titulo-gameover" style="color:#ff5252">💥 BATEU!</h2>
+        <p id="texto-gameover" style="font-size:18px">Você atingiu um obstáculo!</p>
         <div class="saldo-destaque">Moedas Totais: 🪙 <span id="moedas-gameover">0</span></div>
         <button class="acao fechar" onclick="abrirUpgrades()">IR PARA UPGRADES</button>
         <button class="acao fechar" style="background:#4caf50; margin-top:10px" onclick="reiniciarCorrida()">JOGAR DE NOVO</button>
     </div>
+
 
         <script>
         const canvas = document.getElementById('jogo');
@@ -79,25 +81,42 @@
         let nivelSusp = parseInt(localStorage.getItem('st_susp')) || 1;
         let nivelTanque = parseInt(localStorage.getItem('st_tanque')) || 1;
 
-        let pausado = false, gameOverAtivo = false, acelerando = false, freiando = false;
-        let moedasPista = [], galoesPista = [], proximaMoedaX = 400, proximoGalaoX = 950, tempoDia = 0;
+        let pausado = false, gameOverAtivo = false, acelerando = false;
+        let moedasPista = [], galoesPista = [], obstaculosPista = [];
+        let proximaMoedaX = 400, proximoGalaoX = 950, proximoObstaculoX = 750, tempoDia = 0;
         let gasolina = 100, gasolinaMax = 100, camY = 0;
 
         const carro = { x: 150, y: 200, vx: 0, vy: 0, angulo: 0, velAngular: 0, noChao: false };
 
         const btnAcel = document.getElementById('btn-acelerar');
-        const btnFreio = document.getElementById('btn-freio');
+        const btnPulo = document.getElementById('btn-pulo');
         const btnLoja = document.getElementById('btn-loja-hud');
+
+        function pular() {
+            if (!pausado && !gameOverAtivo && carro.noChao) {
+                const forcaPulo = 13.5 + (nivelSusp - 1) * 1.4;
+                carro.vy = -forcaPulo;
+                carro.noChao = false;
+                carro.velAngular = -0.015;
+            }
+        }
 
         btnLoja.addEventListener('click', abrirUpgrades);
         btnLoja.addEventListener('touchstart', e => { e.preventDefault(); abrirUpgrades(); });
 
+        btnPulo.addEventListener('touchstart', e => { e.preventDefault(); pular(); });
+        btnPulo.addEventListener('mousedown', pular);
+
         btnAcel.addEventListener('touchstart', e => { e.preventDefault(); acelerando = true; });
         btnAcel.addEventListener('touchend', () => acelerando = false);
-        btnFreio.addEventListener('touchstart', e => { e.preventDefault(); freiando = true; });
-        btnFreio.addEventListener('touchend', () => freiando = false);
-        window.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'd') acelerando = true; if (e.key === 'ArrowLeft' || e.key === 'a') freiando = true; });
-        window.addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === 'd') acelerando = false; if (e.key === 'ArrowLeft' || e.key === 'a') freiando = false; });
+        btnAcel.addEventListener('mousedown', () => acelerando = true);
+        btnAcel.addEventListener('mouseup', () => acelerando = false);
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowRight' || e.key === 'd') acelerando = true;
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') pular();
+        });
+        window.addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === 'd') acelerando = false; });
 
         function ehDeserto(x) { return Math.floor(x / 3500) % 2 === 1; }
         function alturaTerreno(x) {
@@ -114,6 +133,10 @@
             while (proximoGalaoX < carro.x + canvas.width + 600) {
                 galoesPista.push({ x: proximoGalaoX, y: alturaTerreno(proximoGalaoX) - 34, coletado: false });
                 proximoGalaoX += 1100 + Math.random() * 350;
+            }
+            while (proximoObstaculoX < carro.x + canvas.width + 600) {
+                obstaculosPista.push({ x: proximoObstaculoX, y: alturaTerreno(proximoObstaculoX), deserto: ehDeserto(proximoObstaculoX) });
+                proximoObstaculoX += 520 + Math.random() * 380;
             }
         }
 
@@ -139,6 +162,167 @@
             salvarEAtualizarUI();
         }
         function abrirUpgrades() { pausado = true; salvarEAtualizarUI(); document.getElementById('tela-gameover').style.display = 'none'; document.getElementById('tela-upgrades').style.display = 'flex'; }
+        function fecharUpgrades() { document.getElementById('tela-upgrades').style.display = 'none'; pausado = false; if (gameOverAtivo) reiniciarCorrida(); }
+        function dispararGameOver(titulo, msg) {
+            gameOverAtivo = true; pausado = true;
+            document.getElementById('titulo-gameover').innerText = titulo;
+            document.getElementById('texto-gameover').innerText = msg;
+            salvarEAtualizarUI(); document.getElementById('tela-gameover').style.display = 'flex';
+        }
+
+        function reiniciarCorrida() {
+            carro.x = 150; carro.y = alturaTerreno(150) - 20; carro.vx = 0; carro.vy = 0; carro.angulo = 0; carro.velAngular = 0;
+            camY = 0; gasolinaMax = 100 + (nivelTanque - 1) * 25; gasolina = gasolinaMax;
+            moedasPista = []; galoesPista = []; obstaculosPista = [];
+            proximaMoedaX = 400; proximoGalaoX = 950; proximoObstaculoX = 750;
+            gameOverAtivo = false; pausado = false;
+            document.getElementById('tela-gameover').style.display = 'none'; document.getElementById('tela-upgrades').style.display = 'none';
+        }
+
+
+                    function atualizar() {
+            if (pausado || gameOverAtivo) return;
+            tempoDia += 0.0008;
+
+            gasolina -= (acelerando ? 0.14 : 0.04);
+            const pctGas = Math.max(0, (gasolina / gasolinaMax) * 100);
+            const barraFill = document.getElementById('barra-gas-fill');
+            barraFill.style.width = pctGas + '%';
+            barraFill.style.background = pctGas < 25 ? '#f44336' : '#4caf50';
+            if (gasolina <= 0) { dispararGameOver('⛽ SEM GASOLINA!', 'O combustível acabou!'); return; }
+
+            const velMax = 13 + nivelMotor * 2.0, acel = 0.24 + nivelMotor * 0.045, gravidade = 0.58;
+            const inc = inclinacaoTerreno(carro.x);
+
+            if (carro.noChao) {
+                if (acelerando) carro.vx = Math.min(velMax, carro.vx + acel - Math.sin(inc) * 0.12);
+                else { carro.vx *= 0.985; carro.vx += Math.sin(inc) * 0.18; }
+                carro.vy = Math.tan(inc) * carro.vx;
+                carro.angulo += (inc - carro.angulo) * 0.35;
+                carro.velAngular = 0;
+            } else {
+                // No ar: segurar acelerar gira leve para trás, soltar nivela o carro para aterrissar seguro
+                if (acelerando) carro.velAngular -= 0.0028;
+                else carro.angulo += (0 - carro.angulo) * 0.04;
+                carro.velAngular *= 0.94;
+                carro.angulo += carro.velAngular;
+            }
+
+            carro.vy += gravidade; carro.x += carro.vx; carro.y += carro.vy;
+            if (carro.x < 50) { carro.x = 50; carro.vx = 0; }
+
+            const chaoY = alturaTerreno(carro.x);
+            if (carro.y + 18 >= chaoY) {
+                const angNorm = Math.atan2(Math.sin(carro.angulo), Math.cos(carro.angulo));
+                if (Math.abs(angNorm) > 1.75) { carro.y = chaoY - 10; dispararGameOver('💥 CAPOTOU!', 'Você caiu de cabeça para baixo!'); return; }
+                carro.y = chaoY - 18; carro.noChao = true;
+            } else { carro.noChao = false; }
+
+            const alvoCamY = carro.y - canvas.height * 0.62;
+            camY += (alvoCamY - camY) * 0.12;
+
+            gerarItens();
+            for (let m of moedasPista) {
+                if (!m.coletada && Math.hypot(carro.x - m.x, carro.y - m.y) < 46) { m.coletada = true; moedas += 10; salvarEAtualizarUI(); }
+            }
+            for (let g of galoesPista) {
+                if (!g.coletado && Math.hypot(carro.x - g.x, carro.y - g.y) < 48) { g.coletado = true; gasolina = gasolinaMax; }
+            }
+            for (let obs of obstaculosPista) {
+                if (Math.abs(carro.x - obs.x) < 34 && carro.y + 14 > obs.y - 28) {
+                    dispararGameOver('💥 BATEU!', 'Você atingiu um obstáculo na pista!');
+                    return;
+                }
+            }
+            document.getElementById('distancia-hud').innerText = Math.floor(carro.x / 20);
+        }
+
+        function desenhar() {
+            const fatorNoite = (Math.sin(tempoDia) + 1) / 2;
+            const r = Math.round(135 * (1 - fatorNoite) + 15 * fatorNoite);
+            const g = Math.round(206 * (1 - fatorNoite) + 22 * fatorNoite);
+            const b = Math.round(235 * (1 - fatorNoite) + 52 * fatorNoite);
+            ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.beginPath(); ctx.arc(canvas.width * 0.8, canvas.height * 0.2, 28, 0, Math.PI * 2);
+            ctx.fillStyle = fatorNoite > 0.5 ? '#f5f5f5' : '#ffeb3b'; ctx.fill();
+
+            const camX = carro.x - canvas.width * 0.28;
+            const desertoAtual = ehDeserto(carro.x);
+
+            ctx.beginPath(); ctx.moveTo(0, canvas.height);
+            for (let sx = 0; sx <= canvas.width + 20; sx += 15) ctx.lineTo(sx, alturaTerreno(camX + sx) - camY);
+            ctx.lineTo(canvas.width, canvas.height); ctx.closePath();
+            ctx.fillStyle = desertoAtual ? '#d4a359' : '#5d4037'; ctx.fill();
+
+            ctx.beginPath();
+            for (let sx = 0; sx <= canvas.width + 20; sx += 15) {
+                const wy = alturaTerreno(camX + sx) - camY;
+                if (sx === 0) ctx.moveTo(sx, wy); else ctx.lineTo(sx, wy);
+            }
+            ctx.lineWidth = 10; ctx.strokeStyle = desertoAtual ? '#f6d365' : '#43a047'; ctx.stroke();
+
+            // Obstáculos (Cacto no deserto / Pedra no campo)
+            for (let obs of obstaculosPista) {
+                if (obs.x > camX - 60 && obs.x < camX + canvas.width + 60) {
+                    const ox = obs.x - camX, oy = obs.y - camY;
+                    if (obs.deserto) {
+                        ctx.fillStyle = '#2e7d32';
+                        ctx.fillRect(ox - 7, oy - 34, 14, 34);
+                        ctx.fillRect(ox - 16, oy - 24, 9, 6); ctx.fillRect(ox - 16, oy - 30, 5, 10);
+                        ctx.fillRect(ox + 7, oy - 20, 9, 6); ctx.fillRect(ox + 11, oy - 27, 5, 11);
+                    } else {
+                        ctx.fillStyle = '#616161';
+                        ctx.beginPath(); ctx.arc(ox, oy - 12, 18, Math.PI, 0); ctx.fill();
+                        ctx.fillStyle = '#424242';
+                        ctx.beginPath(); ctx.arc(ox + 6, oy - 10, 12, Math.PI, 0); ctx.fill();
+                    }
+                }
+            }
+
+            for (let m of moedasPista) {
+                if (!m.coletada && m.x > camX - 50 && m.x < camX + canvas.width + 50) {
+                    ctx.beginPath(); ctx.arc(m.x - camX, m.y - camY, 13, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffd700'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ff8f00'; ctx.stroke();
+                }
+            }
+            for (let g of galoesPista) {
+                if (!g.coletado && g.x > camX - 50 && g.x < camX + canvas.width + 50) {
+                    const gx = g.x - camX, gy = g.y - camY;
+                    ctx.fillStyle = '#e53935'; ctx.fillRect(gx - 12, gy - 16, 24, 30);
+                    ctx.fillStyle = '#ffeb3b'; ctx.fillRect(gx - 6, gy - 21, 12, 5);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Arial'; ctx.fillText('G', gx - 4, gy + 4);
+                }
+            }
+
+            ctx.save(); ctx.translate(carro.x - camX, carro.y - camY); ctx.rotate(carro.angulo);
+            ctx.fillStyle = '#212121'; ctx.fillRect(-36, -24, 6, 12); ctx.fillRect(-42, -26, 14, 4);
+            ctx.fillStyle = '#e53935';
+            ctx.beginPath(); ctx.moveTo(-36, 4); ctx.lineTo(-34, -12); ctx.lineTo(-12, -24);
+            ctx.lineTo(14, -24); ctx.lineTo(38, -10); ctx.lineTo(40, 4); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(-35, -6, 73, 4);
+            ctx.fillStyle = '#90caf9';
+            ctx.beginPath(); ctx.moveTo(-10, -21); ctx.lineTo(11, -21); ctx.lineTo(24, -11); ctx.lineTo(-10, -11); ctx.closePath(); ctx.fill();
+
+            if (fatorNoite > 0.45) {
+                ctx.fillStyle = 'rgba(255, 255, 180, 0.35)';
+                ctx.beginPath(); ctx.moveTo(39, -6); ctx.lineTo(140, -25); ctx.lineTo(140, 20); ctx.closePath(); ctx.fill();
+            }
+            for (let rx of [-22, 22]) {
+                ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(rx, 8, 11, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#cfd8dc'; ctx.beginPath(); ctx.arc(rx, 8, 5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function loop() { atualizar(); desenhar(); requestAnimationFrame(loop); }
+        salvarEAtualizarUI(); reiniciarCorrida(); loop();
+    </script>
+</body>
+</html>
+
+
+tById('tela-gameover').style.display = 'none'; document.getElementById('tela-upgrades').style.display = 'flex'; }
         function fecharUpgrades() { document.getElementById('tela-upgrades').style.display = 'none'; pausado = false; if (gameOverAtivo) reiniciarCorrida(); }
         function dispararGameOver(titulo, msg) {
             gameOverAtivo = true; pausado = true;
