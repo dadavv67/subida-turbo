@@ -1,193 +1,73 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Subida Turbo</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a1a2e">
-<style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-  body { background: #1a1a2e; color: #fff; font-family: sans-serif; overflow: hidden; }
-  canvas { display: block; width: 100vw; height: 100vh; background: linear-gradient(#16213e, #0f3460); }
-  #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; text-shadow: 1px 1px 2px #000; }
-  .bar-box { width: 140px; height: 16px; background: #333; border: 2px solid #fff; border-radius: 8px; overflow: hidden; margin-top: 4px; }
-  #fuel-bar { height: 100%; width: 100%; background: #e94560; transition: width 0.1s; }
-  #controls { position: fixed; bottom: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; }
-  .btn-pedal { width: 100px; height: 70px; border-radius: 15px; border: 2px solid #fff; background: rgba(255,255,255,0.2); color: #fff; font-size: 18px; font-weight: bold; }
-  .btn-pedal:active { background: rgba(255,255,255,0.5); }
-  #garage { position: fixed; inset: 0; background: rgba(15, 20, 35, 0.95); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; }
-  .upgrade-card { width: 100%; max-width: 340px; background: #1f4068; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
-  button.buy { background: #00b894; border: none; color: #fff; padding: 10px 14px; border-radius: 8px; font-weight: bold; }
-  button.play { background: #e94560; border: none; color: #fff; padding: 14px 40px; border-radius: 12px; font-size: 20px; font-weight: bold; margin-top: 10px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Subida Turbo 2.0</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #111; font-family: sans-serif; overflow: hidden; touch-action: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; color: white; text-shadow: 2px 2px 0 #000; pointer-events: none; }
+    .box { background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 10px; font-size: 14px; }
+    #fuel-bar { width: 120px; height: 14px; background: #333; border: 2px solid #fff; border-radius: 7px; overflow: hidden; margin-top: 4px; }
+    #fuel-fill { width: 100%; height: 100%; background: #2ecc71; transition: width 0.1s; }
+    .btn-pedal { position: absolute; bottom: 20px; width: 90px; height: 90px; background: rgba(255, 255, 255, 0.25); border: 3px solid rgba(255,255,255,0.6); border-radius: 50%; color: white; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+    .btn-pedal:active { background: rgba(255, 255, 255, 0.5); transform: scale(0.95); }
+    #btn-brake { left: 20px; }
+    #btn-gas { right: 20px; }
+    #menu { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; padding: 20px; text-align: center; }
+    h1 { font-size: 32px; color: #f1c40f; margin-bottom: 5px; text-transform: uppercase; }
+    .subtitle { color: #ccc; margin-bottom: 15px; font-size: 14px; }
+    .stage-select { display: flex; gap: 10px; margin-bottom: 15px; }
+    .stage-btn { padding: 10px 15px; border: 2px solid #555; border-radius: 8px; background: #222; color: white; font-weight: bold; cursor: pointer; }
+    .stage-btn.active { border-color: #f1c40f; background: #3d320a; }
+    .upgrades { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 320px; margin-bottom: 20px; }
+    .upg-btn { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #2c3e50; border: none; border-radius: 8px; color: white; font-size: 15px; font-weight: bold; }
+    .upg-btn span { color: #f1c40f; }
+    #btn-play { padding: 15px 40px; font-size: 20px; font-weight: bold; background: #27ae60; color: white; border: none; border-radius: 12px; box-shadow: 0 4px 0 #1e8449; }
+  </style>
 </head>
 <body>
-
-<div id="hud">
-  <div>
-    <div>Distância: <span id="dist">0</span>m | Recorde: <span id="best">0</span>m</div>
-    <div class="bar-box"><div id="fuel-bar"></div></div>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="box">
+      <div>💰 Moedas: <span id="coins-txt">0</span></div>
+      <div>📏 Distância: <span id="dist-txt">0</span>m</div>
+      <div>🗺️ Fase: <span id="stage-txt">Colinas</span></div>
+    </div>
+    <div class="box">
+      <div>⛽ Combustível</div>
+      <div id="fuel-bar"><div id="fuel-fill"></div></div>
+    </div>
   </div>
-  <div>Moedas: $<span id="coins">0</span></div>
-</div>
-
-<canvas id="game"></canvas>
-
-<div id="controls">
-  <button class="btn-pedal" id="btn-brake">FREIO</button>
-  <button class="btn-pedal" id="btn-gas">ACELERAR</button>
-</div>
-
-<div id="garage">
-  <h2>GARAGEM - UPGRADES</h2>
-  <p id="run-summary"></p>
-  <p>Suas Moedas: $<span id="g-coins">0</span></p>
-  <div class="upgrade-card">
-    <div><strong>Motor (Nv. <span id="lvl-engine">1</span>)</strong><br><small>+ Velocidade</small></div>
-    <button class="buy" onclick="buyUpgrade('engine')">$<span id="cost-engine">50</span></button>
+  <div id="btn-brake" class="btn-pedal">FREIO</div>
+  <div id="btn-gas" class="btn-pedal">ACELERAR</div>
+  <div id="menu">
+    <h1>Subida Turbo</h1>
+    <div class="subtitle" id="menu-status">Escolha a fase e melhore seu carro!</div>
+    <div class="stage-select">
+      <button class="stage-btn active" id="st-0" onclick="selectStage(0)">🌲 Colinas</button>
+      <button class="stage-btn" id="st-1" onclick="selectStage(1)">🏜️ Deserto</button>
+    </div>
+    <div class="upgrades">
+      <button class="upg-btn" onclick="buyUpgrade('engine')"><div>⚡ Motor (Nv.<span id="lvl-engine">1</span>)</div><span id="cost-engine">$50</span></button>
+      <button class="upg-btn" onclick="buyUpgrade('fuel')"><div>⛽ Tanque (Nv.<span id="lvl-fuel">1</span>)</div><span id="cost-fuel">$50</span></button>
+      <button class="upg-btn" onclick="buyUpgrade('tires')"><div>🛞 Pneus (Nv.<span id="lvl-tires">1</span>)</div><span id="cost-tires">$50</span></button>
+    </div>
+    <button id="btn-play" onclick="startGame()">CORRER!</button>
   </div>
-  <div class="upgrade-card">
-    <div><strong>Tanque (Nv. <span id="lvl-fuel">1</span>)</strong><br><small>+ Gasolina</small></div>
-    <button class="buy" onclick="buyUpgrade('fuel')">$<span id="cost-fuel">50</span></button>
-  </div>
-  <div class="upgrade-card">
-    <div><strong>Turbo Pneu (Nv. <span id="lvl-grip">1</span>)</strong><br><small>+ Subida</small></div>
-    <button class="buy" onclick="buyUpgrade('grip')">$<span id="cost-grip">50</span></button>
-  </div>
-  <button class="play" onclick="startRun()">CORRER NOVAMENTE</button>
-</div>
-
 <script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
-}
-
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-
-let save = JSON.parse(localStorage.getItem('subidaTurbo')) || {
-  coins: 0, best: 0, engine: 1, fuel: 1, grip: 1
-};
-
-let car = { x: 100, y: 0, vx: 0, fuel: 100, maxFuel: 100 };
-let gas = false, brake = false, running = true;
-
-function terrainHeight(x) {
-  return canvas.height * 0.65 + Math.sin(x * 0.004) * 60 + Math.sin(x * 0.012) * 25;
-}
-
-function saveGame() {
-  localStorage.setItem('subidaTurbo', JSON.stringify(save));
-}
-
-function getCost(lvl) {
-  return Math.floor(50 * Math.pow(1.5, lvl - 1));
-}
-
-function buyUpgrade(type) {
-  let cost = getCost(save[type]);
-  if (save.coins >= cost) {
-    save.coins -= cost;
-    save[type]++;
-    saveGame();
-    updateGarageUI();
-  }
-}
-
-function updateGarageUI() {
-  document.getElementById('g-coins').innerText = save.coins;
-  ['engine', 'fuel', 'grip'].forEach(t => {
-    document.getElementById('lvl-' + t).innerText = save[t];
-    document.getElementById('cost-' + t).innerText = getCost(save[t]);
-  });
-}
-
-function startRun() {
-  car.x = 100;
-  car.vx = 0;
-  car.maxFuel = 100 + (save.fuel - 1) * 35;
-  car.fuel = car.maxFuel;
-  running = true;
-  document.getElementById('garage').style.display = 'none';
-}
-
-function endRun() {
-  running = false;
-  let dist = Math.floor((car.x - 100) / 10);
-  let earned = Math.max(10, Math.floor(dist / 2));
-  save.coins += earned;
-  if (dist > save.best) save.best = dist;
-  saveGame();
-  document.getElementById('run-summary').innerText = `Você andou ${dist}m e ganhou $${earned}!`;
-  updateGarageUI();
-  document.getElementById('garage').style.display = 'flex';
-}
-
-const bindBtn = (id, fn) => {
-  const el = document.getElementById(id);
-  el.addEventListener('touchstart', e => { e.preventDefault(); fn(true); });
-  el.addEventListener('touchend', e => { e.preventDefault(); fn(false); });
-  el.addEventListener('mousedown', () => fn(true));
-  el.addEventListener('mouseup', () => fn(false));
-};
-bindBtn('btn-gas', v => gas = v);
-bindBtn('btn-brake', v => brake = v);
-
-function loop() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (running) {
-    let maxSpeed = 8 + save.engine * 2.2;
-    let accel = 0.25 + save.engine * 0.06;
-    let slope = (terrainHeight(car.x + 10) - terrainHeight(car.x - 10)) / 20;
-    let gravityEffect = slope * Math.max(0.05, 0.35 - save.grip * 0.04);
-
-    if (gas && car.fuel > 0) {
-      car.vx = Math.min(maxSpeed, car.vx + accel);
-      car.fuel -= 0.18;
-    } else if (brake) {
-      car.vx = Math.max(-4, car.vx - 0.3);
-    } else {
-      car.vx *= 0.98;
-    }
-
-    car.vx += gravityEffect;
-    car.x = Math.max(100, car.x + car.vx);
-    car.y = terrainHeight(car.x);
-
-    if (car.fuel <= 0 && Math.abs(car.vx) < 0.2) endRun();
-  }
-
-  ctx.beginPath();
-  ctx.moveTo(0, canvas.height);
-  for (let sx = 0; sx <= canvas.width; sx += 10) {
-    ctx.lineTo(sx, terrainHeight(car.x - 150 + sx));
-  }
-  ctx.lineTo(canvas.width, canvas.height);
-  ctx.fillStyle = '#2ecc71';
-  ctx.fill();
-
-  let cx = 150, cy = terrainHeight(car.x) - 18;
-  ctx.fillStyle = '#e94560';
-  ctx.fillRect(cx - 25, cy - 15, 50, 20);
-  ctx.fillStyle = '#111';
-  ctx.beginPath(); ctx.arc(cx - 16, cy + 8, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(cx + 16, cy + 8, 9, 0, Math.PI * 2); ctx.fill();
-
-  document.getElementById('dist').innerText = Math.floor((car.x - 100) / 10);
-  document.getElementById('best').innerText = save.best;
-  document.getElementById('coins').innerText = save.coins;
-  document.getElementById('fuel-bar').style.width = Math.max(0, (car.fuel / car.maxFuel) * 100) + '%';
-
-  requestAnimationFrame(loop);
-}
-
-startRun();
-loop();
-</script>
-</body>
-  </html>
-
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+let coins = parseInt(localStorage.getItem('st_coins')) || 100;
+let upgrades = JSON.parse(localStorage.getItem('st_upg')) || { engine: 1, fuel: 1, tires: 1 };
+let currentStage = 0, playing = false, gas = false, brake = false, items = [], timeOfDay = 0;
+let car = { x: 100, y: 0, vx: 0, angle: 0, fuel: 100, maxFuel: 100 };
+const stages = [
+  { name: "Colinas Verdes", groundTop: "#2ecc71", groundFill: "#5d4037", amp1: 60, freq1: 0.004, amp2: 25, freq2: 0.012, gravity: 0.35 },
+  { name: "Deserto Dourado", groundTop: "#f39c12", groundFill: "#d35400", amp1: 95, freq1: 0.005, amp2: 35, freq2: 0.015, gravity: 0.32 }
+];
+const stars = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random() * 0.5, size: Math.random() * 2 + 1 }));
+ 
