@@ -1,397 +1,127 @@
+<!-- PARTE 1 DE 4 -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Subida Turbo - 100 Fases</title>
-    <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111; font-family: Arial, sans-serif; }
-        canvas { display: block; width: 100%; height: 100%; }
-        #hud { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; font-weight: bold; font-size: 16px; text-shadow: 2px 2px 4px #000; z-index: 5; pointer-events: none; }
-        .hud-col { display: flex; flex-direction: column; gap: 6px; }
-        .hud-box { background: rgba(0,0,0,0.65); padding: 7px 12px; border-radius: 10px; pointer-events: auto; }
-        .barra-gas-fundo { width: 140px; height: 13px; background: #333; border: 2px solid #fff; border-radius: 8px; overflow: hidden; margin-top: 4px; }
-        #barra-gas-fill { width: 100%; height: 100%; background: #4caf50; transition: width 0.1s; }
-        #btn-loja-hud { background: #ff9800; border: 2px solid #fff; color: #fff; font-weight: bold; padding: 10px 14px; border-radius: 10px; font-size: 15px; pointer-events: auto; cursor: pointer; z-index: 6; }
-        .controles { position: absolute; bottom: 20px; width: 100%; padding: 0 25px; display: flex; justify-content: space-between; pointer-events: none; z-index: 4; }
-        .pedal { width: 95px; height: 95px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.85); color: #fff; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; pointer-events: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); opacity: 0.88; }
-        #btn-pulo { background: #1e88e5; }
-        #btn-acelerar { background: #388e3c; }
-        .pedal:active { transform: scale(0.92); opacity: 1; }
-        .modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.9); color: #fff; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 20; }
-        .modal h2 { margin-top: 0; font-size: 26px; color: #ffeb3b; }
-        .saldo-destaque { font-size: 20px; background: #2a2a2a; padding: 9px 18px; border-radius: 12px; margin-bottom: 15px; border: 2px solid #ffd700; }
-        .upgrade-item { background: #1e1e1e; border: 2px solid #444; border-radius: 12px; padding: 10px 16px; margin: 6px 0; width: 100%; max-width: 340px; display: flex; justify-content: space-between; align-items: center; }
-        button.acao { background: #4caf50; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; font-size: 15px; }
-        button.acao:disabled { background: #555; }
-        button.fechar { background: #2196f3; margin-top: 12px; width: 220px; padding: 13px; font-size: 17px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Subida Turbo</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body,html{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;font-weight:bold;font-size:14px;text-shadow:2px 2px 4px #000;z-index:5;pointer-events:none}
+.hud-col{display:flex;flex-direction:column;gap:5px}
+.hud-dir{display:flex;gap:6px;pointer-events:auto;z-index:6;flex-wrap:wrap;justify-content:flex-end;max-width:185px}
+.hud-box{background:rgba(0,0,0,.65);padding:6px 10px;border-radius:10px;pointer-events:auto}
+.barra-gas-fundo{width:130px;height:11px;background:#333;border:2px solid #fff;border-radius:8px;overflow:hidden;margin-top:3px}
+#barra-gas-fill{width:100%;height:100%;background:#4caf50;transition:width .1s}
+.btn-topo{border:2px solid #fff;color:#fff;font-weight:bold;padding:8px 10px;border-radius:10px;font-size:13px;cursor:pointer}
+#btn-loja-hud{background:#ff9800}#btn-fases-hud{background:#2196f3}#btn-config-hud{background:#607d8b}#btn-pause-hud{background:#e91e63}
+.controles{position:absolute;bottom:18px;width:100%;padding:0 22px;display:flex;justify-content:space-between;pointer-events:none;z-index:4}
+.pedal{width:90px;height:90px;border-radius:50%;border:4px solid rgba(255,255,255,.85);color:#fff;font-weight:bold;font-size:15px;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 4px 12px rgba(0,0,0,.5);opacity:.88}
+#btn-pulo{background:#1e88e5}#btn-acelerar{background:#388e3c}.pedal:active{transform:scale(.92);opacity:1}
+.modal{display:none;position:absolute;inset:0;background:rgba(0,0,0,.92);color:#fff;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;z-index:20}
+.modal h2{margin:0 0 8px;font-size:22px;color:#ffeb3b}
+.saldo-destaque{font-size:17px;background:#2a2a2a;padding:6px 14px;border-radius:12px;margin-bottom:8px;border:2px solid #ffd700}
+.upgrade-item{background:#1e1e1e;border:2px solid #444;border-radius:12px;padding:7px 12px;margin:4px 0;width:100%;max-width:340px;display:flex;justify-content:space-between;align-items:center}
+.veiculos-box{display:flex;gap:10px;width:100%;max-width:340px;margin:6px 0}
+.veiculo-btn{flex:1;padding:10px;border-radius:10px;border:2px solid #555;background:#222;color:#fff;font-weight:bold;font-size:14px;cursor:pointer}
+.veiculo-btn.selecionado{border-color:#00e676;background:#1b5e20}
+.cores-lista{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.cor-btn{width:30px;height:30px;border-radius:50%;border:3px solid #fff;cursor:pointer}
+.grade-fases{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:340px;width:100%;max-height:55vh;overflow-y:auto;padding:6px;background:#181818;border-radius:12px;border:2px solid #444}
+.fase-btn{padding:10px 4px;border-radius:8px;border:none;font-weight:bold;font-size:12px;color:#fff;background:#4caf50}
+.fase-btn.atual{background:#ff9800;border:2px solid #ffeb3b}.fase-btn.bloqueada{background:#2c2c2c;color:#666}
+button.acao{background:#4caf50;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;font-size:14px}
+button.acao:disabled{background:#555}button.fechar{background:#2196f3;margin-top:8px;width:220px;padding:10px;font-size:15px}
+</style>
 </head>
+<!-- PARTE 2 DE 4 -->
 <body>
-    <div id="hud">
-        <div class="hud-col">
-            <div class="hud-box">🏁 Fase <span id="fase-hud">1</span>/100 (<span id="bioma-hud">Campo</span>)</div>
-            <div class="hud-box">🪙 <span id="moedas-hud">0</span> | 📏 <span id="distancia-hud">0</span>/<span id="meta-hud">500</span>m</div>
-            <div class="hud-box">⛽ GASOLINA<div class="barra-gas-fundo"><div id="barra-gas-fill"></div></div></div>
-        </div>
-        <button id="btn-loja-hud" type="button">🔧 UPGRADES</button>
-    </div>
-    <canvas id="jogo"></canvas>
-    <div class="controles">
-        <div id="btn-pulo" class="pedal">PULAR ⬆</div>
-        <div id="btn-acelerar" class="pedal">ACELERAR</div>
-    </div>
-
-        <div id="tela-upgrades" class="modal">
-        <h2>🔧 GARAGEM TURBO</h2>
-        <div class="saldo-destaque">Suas Moedas: 🪙 <span id="moedas-upgrade">0</span></div>
-        <div class="upgrade-item">
-            <div style="text-align:left"><strong>Motor (Velocidade)</strong><br><small>Nível <span id="lvl-motor">1</span></small></div>
-            <button class="acao" id="btn-up-motor" onclick="comprarUpgrade('motor')">🪙 <span id="custo-motor">50</span></button>
-        </div>
-        <div class="upgrade-item">
-            <div style="text-align:left"><strong>Molas (Altura do Pulo)</strong><br><small>Nível <span id="lvl-susp">1</span></small></div>
-            <button class="acao" id="btn-up-susp" onclick="comprarUpgrade('susp')">🪙 <span id="custo-susp">50</span></button>
-        </div>
-        <div class="upgrade-item">
-            <div style="text-align:left"><strong>Tanque de Gasolina</strong><br><small>Nível <span id="lvl-tanque">1</span></small></div>
-            <button class="acao" id="btn-up-tanque" onclick="comprarUpgrade('tanque')">🪙 <span id="custo-tanque">50</span></button>
-        </div>
-        <button class="acao fechar" onclick="fecharUpgrades()">CORRER ▶</button>
-    </div>
-
-    <div id="tela-gameover" class="modal">
-        <h2 id="titulo-gameover" style="color:#ff5252">💥 BATEU!</h2>
-        <p id="texto-gameover" style="font-size:18px">Você atingiu um obstáculo!</p>
-        <div class="saldo-destaque">Moedas Totais: 🪙 <span id="moedas-gameover">0</span></div>
-        <button class="acao fechar" onclick="abrirUpgrades()">IR PARA UPGRADES</button>
-        <button class="acao fechar" style="background:#4caf50" onclick="reiniciarCorrida()">TENTAR FASE DE NOVO</button>
-    </div>
-
-    <div id="tela-vitoria" class="modal">
-        <h2 id="titulo-vitoria" style="color:#4caf50">🏆 FASE CONCLUÍDA!</h2>
-        <p id="texto-vitoria" style="font-size:18px">Bônus de chegada: +50 moedas!</p>
-        <div class="saldo-destaque">Moedas Totais: 🪙 <span id="moedas-vitoria">0</span></div>
-        <button class="acao fechar" style="background:#4caf50" onclick="proximaFase()">PRÓXIMA FASE ▶</button>
-        <button class="acao fechar" onclick="abrirUpgrades()">IR PARA UPGRADES</button>
-    </div>
-
-        <script>
-        const canvas = document.getElementById('jogo');
-        const ctx = canvas.getContext('2d');
-        function redimensionar() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-        window.addEventListener('resize', redimensionar); redimensionar();
-
-        const BIOMAS = [
-            { nome: 'Campo', terra: '#5d4037', topo: '#43a047', obs: '#90a4ae', tipoObs: 'rocha', grav: 0.58 },
-            { nome: 'Deserto', terra: '#d4a359', topo: '#f6d365', obs: '#00e676', tipoObs: 'cacto', grav: 0.58 },
-            { nome: 'Neve', terra: '#78909c', topo: '#e0f7fa', obs: '#81d4fa', tipoObs: 'gelo', grav: 0.58 },
-            { nome: 'Vulcão', terra: '#261414', topo: '#ff3d00', obs: '#ff6e40', tipoObs: 'rocha', grav: 0.60 },
-            { nome: 'Floresta', terra: '#3e2723', topo: '#1b5e20', obs: '#8d6e63', tipoObs: 'tronco', grav: 0.58 },
-            { nome: 'Praia', terra: '#e6c280', topo: '#fff59d', obs: '#ff7043', tipoObs: 'rocha', grav: 0.58 },
-            { nome: 'Cânion', terra: '#8d3b24', topo: '#d84315', obs: '#bf360c', tipoObs: 'cacto', grav: 0.59 },
-            { nome: 'Pântano', terra: '#2e3b23', topo: '#558b2f', obs: '#7cb342', tipoObs: 'tronco', grav: 0.58 },
-            { nome: 'Lua', terra: '#424242', topo: '#bdbdbd', obs: '#757575', tipoObs: 'rocha', grav: 0.44 },
-            { nome: 'Neon City', terra: '#120024', topo: '#00e5ff', obs: '#ff007f', tipoObs: 'gelo', grav: 0.58 }
-        ];
-
-        let moedas = parseInt(localStorage.getItem('st_moedas')) || 0;
-        let nivelMotor = parseInt(localStorage.getItem('st_motor')) || 1;
-        let nivelSusp = parseInt(localStorage.getItem('st_susp')) || 1;
-        let nivelTanque = parseInt(localStorage.getItem('st_tanque')) || 1;
-        let faseAtual = Math.min(100, Math.max(1, parseInt(localStorage.getItem('st_fase')) || 1));
-
-        let pausado = false, fimDeJogo = false, acelerando = false;
-        let moedasPista = [], galoesPista = [], obstaculosPista = [];
-        let proximaMoedaX = 400, proximoGalaoX = 950, proximoObstaculoX = 750, tempoDia = 0;
-        let gasolina = 100, gasolinaMax = 100, camY = 0, metaX = 10000;
-
-        const carro = { x: 150, y: 200, vx: 0, vy: 0, angulo: 0, velAngular: 0, noChao: false };
-
-        function getBiomaAtual() { return BIOMAS[Math.floor((faseAtual - 1) / 10) % BIOMAS.length]; }
-
-        const btnAcel = document.getElementById('btn-acelerar');
-        const btnPulo = document.getElementById('btn-pulo');
-        const btnLoja = document.getElementById('btn-loja-hud');
-
-        function pular() {
-            if (!pausado && !fimDeJogo && carro.noChao) {
-                carro.vy = -(13.5 + (nivelSusp - 1) * 1.4);
-                carro.noChao = false;
-                carro.velAngular = -0.015;
-            }
-        }
-
-        btnLoja.addEventListener('click', abrirUpgrades);
-        btnLoja.addEventListener('touchstart', e => { e.preventDefault(); abrirUpgrades(); });
-        btnPulo.addEventListener('touchstart', e => { e.preventDefault(); pular(); });
-        btnPulo.addEventListener('mousedown', pular);
-        btnAcel.addEventListener('touchstart', e => { e.preventDefault(); acelerando = true; });
-        btnAcel.addEventListener('touchend', () => acelerando = false);
-        btnAcel.addEventListener('mousedown', () => acelerando = true);
-        btnAcel.addEventListener('mouseup', () => acelerando = false);
-
-        window.addEventListener('keydown', e => {
-            if (e.key === 'ArrowRight' || e.key === 'd') acelerando = true;
-            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') pular();
-        });
-        window.addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === 'd') acelerando = false; });
-
-        function alturaTerreno(x) {
-            const base = canvas.height * 0.70, dif = Math.min(2.1, 1 + faseAtual * 0.012);
-            const seed = faseAtual * 13;
-            return base + Math.sin((x + seed) * 0.0038) * 65 * dif + Math.sin((x + seed) * 0.0095) * 26 * dif + Math.cos(x * 0.0018) * 42;
-        }
-        function inclinacaoTerreno(x) { return Math.atan2(alturaTerreno(x + 12) - alturaTerreno(x - 12), 24); }
-
-        function gerarItens() {
-            const espacoObs = Math.max(360, 620 - faseAtual * 2.5);
-            while (proximaMoedaX < Math.min(metaX - 200, carro.x + canvas.width + 500)) {
-                moedasPista.push({ x: proximaMoedaX, y: alturaTerreno(proximaMoedaX) - 32, coletada: false });
-                proximaMoedaX += 200 + Math.random() * 140;
-            }
-            while (proximoGalaoX < Math.min(metaX - 250, carro.x + canvas.width + 600)) {
-                galoesPista.push({ x: proximoGalaoX, y: alturaTerreno(proximoGalaoX) - 34, coletado: false });
-                proximoGalaoX += 1050 + Math.random() * 300;
-            }
-            while (proximoObstaculoX < Math.min(metaX - 300, carro.x + canvas.width + 600)) {
-                obstaculosPista.push({ x: proximoObstaculoX, y: alturaTerreno(proximoObstaculoX) });
-                proximoObstaculoX += espacoObs + Math.random() * 260;
-            }
-        }
-
-        function salvarEAtualizarUI() {
-            localStorage.setItem('st_moedas', moedas); localStorage.setItem('st_motor', nivelMotor);
-            localStorage.setItem('st_susp', nivelSusp); localStorage.setItem('st_tanque', nivelTanque);
-            localStorage.setItem('st_fase', faseAtual);
-            document.getElementById('fase-hud').innerText = faseAtual;
-            document.getElementById('bioma-hud').innerText = getBiomaAtual().nome;
-            document.getElementById('moedas-hud').innerText = moedas;
-            document.getElementById('moedas-upgrade').innerText = moedas;
-            document.getElementById('moedas-gameover').innerText = moedas;
-            document.getElementById('moedas-vitoria').innerText = moedas;
-            const cM = nivelMotor * 50, cS = nivelSusp * 50, cT = nivelTanque * 50;
-            document.getElementById('lvl-motor').innerText = nivelMotor; document.getElementById('custo-motor').innerText = cM;
-            document.getElementById('btn-up-motor').disabled = moedas < cM;
-            document.getElementById('lvl-susp').innerText = nivelSusp; document.getElementById('custo-susp').innerText = cS;
-            document.getElementById('btn-up-susp').disabled = moedas < cS;
-            document.getElementById('lvl-tanque').innerText = nivelTanque; document.getElementById('custo-tanque').innerText = cT;
-            document.getElementById('btn-up-tanque').disabled = moedas < cT;
-        }
-
-        function comprarUpgrade(tipo) {
-            if (tipo === 'motor' && moedas >= nivelMotor * 50) { moedas -= nivelMotor * 50; nivelMotor++; }
-            if (tipo === 'susp' && moedas >= nivelSusp * 50) { moedas -= nivelSusp * 50; nivelSusp++; }
-            if (tipo === 'tanque' && moedas >= nivelTanque * 50) { moedas -= nivelTanque * 50; nivelTanque++; }
-            salvarEAtualizarUI();
-        }
-        function abrirUpgrades() {
-            pausado = true; salvarEAtualizarUI();
-            document.getElementById('tela-gameover').style.display = 'none';
-            document.getElementById('tela-vitoria').style.display = 'none';
-            document.getElementById('tela-upgrades').style.display = 'flex';
-        }
-        function fecharUpgrades() {
-            document.getElementById('tela-upgrades').style.display = 'none';
-            pausado = false;
-            if (fimDeJogo) reiniciarCorrida();
-        }
-        function proximaFase() {
-            if (faseAtual < 100) faseAtual++;
-            salvarEAtualizarUI(); reiniciarCorrida();
-        }
-        function dispararGameOver(titulo, msg) {
-            fimDeJogo = true; pausado = true;
-            document.getElementById('titulo-gameover').innerText = titulo;
-            document.getElementById('texto-gameover').innerText = msg;
-            salvarEAtualizarUI(); document.getElementById('tela-gameover').style.display = 'flex';
-        }
-        function dispararVitoria() {
-            fimDeJogo = true; pausado = true;
-            const bonus = 40 + faseAtual * 10;
-            moedas += bonus;
-            document.getElementById('titulo-vitoria').innerText = faseAtual >= 100 ? '👑 ZEROU AS 100 FASES!' : `🏆 FASE ${faseAtual} CONCLUÍDA!`;
-            document.getElementById('texto-vitoria').innerText = `Você cruzou a chegada! Bônus: +${bonus} moedas`;
-            salvarEAtualizarUI(); document.getElementById('tela-vitoria').style.display = 'flex';
-        }
-
-        function reiniciarCorrida() {
-            const metrosFase = 400 + faseAtual * 60;
-            metaX = 150 + metrosFase * 20;
-            document.getElementById('meta-hud').innerText = metrosFase;
-            carro.x = 150; carro.y = alturaTerreno(150) - 20; carro.vx = 0; carro.vy = 0; carro.angulo = 0; carro.velAngular = 0;
-            camY = 0; gasolinaMax = 100 + (nivelTanque - 1) * 25; gasolina = gasolinaMax;
-            moedasPista = []; galoesPista = []; obstaculosPista = [];
-            proximaMoedaX = 400; proximoGalaoX = 950; proximoObstaculoX = 750;
-            fimDeJogo = false; pausado = false;
-            document.getElementById('tela-gameover').style.display = 'none';
-            document.getElementById('tela-vitoria').style.display = 'none';
-            document.getElementById('tela-upgrades').style.display = 'none';
-        }
-
-                    function atualizar() {
-            if (pausado || fimDeJogo) return;
-            tempoDia += 0.0008;
-
-            gasolina -= (acelerando ? 0.14 : 0.04);
-            const pctGas = Math.max(0, (gasolina / gasolinaMax) * 100);
-            const barraFill = document.getElementById('barra-gas-fill');
-            barraFill.style.width = pctGas + '%';
-            barraFill.style.background = pctGas < 25 ? '#f44336' : '#4caf50';
-            if (gasolina <= 0) { dispararGameOver('⛽ SEM GASOLINA!', 'O combustível acabou!'); return; }
-
-            const bioma = getBiomaAtual();
-            const velMax = 9.5 + nivelMotor * 2.0, acel = 0.24 + nivelMotor * 0.045, gravidade = bioma.grav;
-            const inc = inclinacaoTerreno(carro.x);
-
-            if (carro.noChao) {
-                if (acelerando) carro.vx = Math.min(velMax, carro.vx + acel - Math.sin(inc) * 0.12);
-                else { carro.vx *= 0.985; carro.vx += Math.sin(inc) * 0.18; }
-                carro.vy = Math.tan(inc) * carro.vx;
-                carro.angulo += (inc - carro.angulo) * 0.35;
-                carro.velAngular = 0;
-            } else {
-                if (acelerando) carro.velAngular -= 0.0028;
-                else carro.angulo += (0 - carro.angulo) * 0.04;
-                carro.velAngular *= 0.94;
-                carro.angulo += carro.velAngular;
-            }
-
-            carro.vy += gravidade; carro.x += carro.vx; carro.y += carro.vy;
-            if (carro.x < 50) { carro.x = 50; carro.vx = 0; }
-
-            const chaoY = alturaTerreno(carro.x);
-            if (carro.y + 18 >= chaoY) {
-                const angNorm = Math.atan2(Math.sin(carro.angulo), Math.cos(carro.angulo));
-                if (Math.abs(angNorm) > 1.75) { carro.y = chaoY - 10; dispararGameOver('💥 CAPOTOU!', 'Você caiu de cabeça para baixo!'); return; }
-                carro.y = chaoY - 18; carro.noChao = true;
-            } else { carro.noChao = false; }
-
-            const alvoCamY = carro.y - canvas.height * 0.62;
-            camY += (alvoCamY - camY) * 0.12;
-
-            document.getElementById('distancia-hud').innerText = Math.max(0, Math.floor((carro.x - 150) / 20));
-            if (carro.x >= metaX) { dispararVitoria(); return; }
-
-            gerarItens();
-            for (let m of moedasPista) {
-                if (!m.coletada && Math.hypot(carro.x - m.x, carro.y - m.y) < 46) { m.coletada = true; moedas += 10; salvarEAtualizarUI(); }
-            }
-            for (let g of galoesPista) {
-                if (!g.coletado && Math.hypot(carro.x - g.x, carro.y - g.y) < 48) { g.coletado = true; gasolina = gasolinaMax; }
-            }
-            for (let obs of obstaculosPista) {
-                if (Math.abs(carro.x - obs.x) < 34 && carro.y + 14 > obs.y - 34) {
-                    dispararGameOver('💥 BATEU!', 'Você atingiu um obstáculo na pista!');
-                    return;
-                }
-            }
-        }
-
-        function desenhar() {
-            const bioma = getBiomaAtual();
-            const fatorNoite = (bioma.nome === 'Lua' || bioma.nome === 'Neon City') ? 1 : (Math.sin(tempoDia) + 1) / 2;
-            const r = Math.round(135 * (1 - fatorNoite) + 15 * fatorNoite);
-            const g = Math.round(206 * (1 - fatorNoite) + 22 * fatorNoite);
-            const b = Math.round(235 * (1 - fatorNoite) + 52 * fatorNoite);
-            ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.beginPath(); ctx.arc(canvas.width * 0.8, canvas.height * 0.2, 28, 0, Math.PI * 2);
-            ctx.fillStyle = fatorNoite > 0.5 ? '#f5f5f5' : '#ffeb3b'; ctx.fill();
-
-            const camX = carro.x - canvas.width * 0.22;
-
-            // Terreno do Bioma Atual
-            ctx.beginPath(); ctx.moveTo(0, canvas.height);
-            for (let sx = 0; sx <= canvas.width + 20; sx += 15) ctx.lineTo(sx, alturaTerreno(camX + sx) - camY);
-            ctx.lineTo(canvas.width, canvas.height); ctx.closePath();
-            ctx.fillStyle = bioma.terra; ctx.fill();
-
-            ctx.beginPath();
-            for (let sx = 0; sx <= canvas.width + 20; sx += 15) {
-                const wy = alturaTerreno(camX + sx) - camY;
-                if (sx === 0) ctx.moveTo(sx, wy); else ctx.lineTo(sx, wy);
-            }
-            ctx.lineWidth = 10; ctx.strokeStyle = bioma.topo; ctx.stroke();
-
-            // Linha de Chegada Quadriculada
-            if (metaX > camX - 80 && metaX < camX + canvas.width + 80) {
-                const mx = metaX - camX, my = alturaTerreno(metaX) - camY;
-                ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 4, my - 110, 8, 110);
-                for (let row = 0; row < 4; row++) {
-                    for (let col = 0; col < 6; col++) {
-                        ctx.fillStyle = (row + col) % 2 === 0 ? '#000' : '#fff';
-                        ctx.fillRect(mx + 4 + col * 10, my - 110 + row * 10, 10, 10);
-                    }
-                }
-            }
-
-            // Obstáculos com contorno e placa de alerta
-            for (let obs of obstaculosPista) {
-                if (obs.x > camX - 60 && obs.x < camX + canvas.width + 60) {
-                    const ox = obs.x - camX, oy = obs.y - camY;
-                    ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = bioma.obs;
-                    if (bioma.tipoObs === 'cacto') {
-                        ctx.fillRect(ox - 9, oy - 44, 18, 44); ctx.strokeRect(ox - 9, oy - 44, 18, 44);
-                        ctx.fillRect(ox - 20, oy - 32, 11, 8); ctx.strokeRect(ox - 20, oy - 32, 11, 8);
-                        ctx.fillRect(ox + 9, oy - 26, 11, 8); ctx.strokeRect(ox + 9, oy - 26, 11, 8);
-                    } else if (bioma.tipoObs === 'gelo') {
-                        ctx.beginPath(); ctx.moveTo(ox - 20, oy); ctx.lineTo(ox, oy - 44); ctx.lineTo(ox + 20, oy); ctx.closePath(); ctx.fill(); ctx.stroke();
-                    } else if (bioma.tipoObs === 'tronco') {
-                        ctx.fillRect(ox - 16, oy - 34, 32, 34); ctx.strokeRect(ox - 16, oy - 34, 32, 34);
-                    } else {
-                        ctx.beginPath(); ctx.arc(ox, oy - 2, 24, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-                    }
-                    const alertaY = oy - 58 + Math.sin(Date.now() * 0.008) * 3;
-                    ctx.fillStyle = '#ffeb3b';
-                    ctx.beginPath(); ctx.moveTo(ox, alertaY - 12); ctx.lineTo(ox - 11, alertaY + 6); ctx.lineTo(ox + 11, alertaY + 6);
-                    ctx.closePath(); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
-                    ctx.fillStyle = '#d50000'; ctx.font = 'bold 13px Arial'; ctx.fillText('!', ox - 2, alertaY + 4);
-                }
-            }
-
-            for (let m of moedasPista) {
-                if (!m.coletada && m.x > camX - 50 && m.x < camX + canvas.width + 50) {
-                    ctx.beginPath(); ctx.arc(m.x - camX, m.y - camY, 13, 0, Math.PI * 2);
-                    ctx.fillStyle = '#ffd700'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ff8f00'; ctx.stroke();
-                }
-            }
-            for (let g of galoesPista) {
-                if (!g.coletado && g.x > camX - 50 && g.x < camX + canvas.width + 50) {
-                    const gx = g.x - camX, gy = g.y - camY;
-                    ctx.fillStyle = '#e53935'; ctx.fillRect(gx - 12, gy - 16, 24, 30);
-                    ctx.fillStyle = '#ffeb3b'; ctx.fillRect(gx - 6, gy - 21, 12, 5);
-                    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Arial'; ctx.fillText('G', gx - 4, gy + 4);
-                }
-            }
-
-            ctx.save(); ctx.translate(carro.x - camX, carro.y - camY); ctx.rotate(carro.angulo);
-            ctx.fillStyle = '#212121'; ctx.fillRect(-36, -24, 6, 12); ctx.fillRect(-42, -26, 14, 4);
-            ctx.fillStyle = '#e53935';
-            ctx.beginPath(); ctx.moveTo(-36, 4); ctx.lineTo(-34, -12); ctx.lineTo(-12, -24);
-            ctx.lineTo(14, -24); ctx.lineTo(38, -10); ctx.lineTo(40, 4); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#ffffff'; ctx.fillRect(-35, -6, 73, 4);
-            ctx.fillStyle = '#90caf9';
-            ctx.beginPath(); ctx.moveTo(-10, -21); ctx.lineTo(11, -21); ctx.lineTo(24, -11); ctx.lineTo(-10, -11); ctx.closePath(); ctx.fill();
-
-            if (fatorNoite > 0.45) {
-                ctx.fillStyle = 'rgba(255, 255, 180, 0.35)';
-                ctx.beginPath(); ctx.moveTo(39, -6); ctx.lineTo(140, -25); ctx.lineTo(140, 20); ctx.closePath(); ctx.fill();
-            }
-            for (let rx of [-22, 22]) {
-                ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(rx, 8, 11, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#cfd8dc'; ctx.beginPath(); ctx.arc(rx, 8, 5, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.restore();
-        }
-
-        function loop() { atualizar(); desenhar(); requestAnimationFrame(loop); }
-        salvarEAtualizarUI(); reiniciarCorrida(); loop();
-    </script>
+<div id="hud">
+ <div class="hud-col">
+  <div class="hud-box">🏁 Fase <span id="fase-hud">1</span>/100 (<span id="bioma-hud">Campo</span>)</div>
+  <div class="hud-box">🪙 <span id="moedas-hud">0</span> | 📏 <span id="distancia-hud">0</span>/<span id="meta-hud">500</span>m</div>
+  <div class="hud-box">⛽ GASOLINA<div class="barra-gas-fundo"><div id="barra-gas-fill"></div></div></div>
+ </div>
+ <div class="hud-dir">
+  <button id="btn-loja-hud" class="btn-topo" type="button">🔧 GARAGEM</button>
+  <button id="btn-fases-hud" class="btn-topo" type="button">🗺️ FASES</button>
+  <button id="btn-config-hud" class="btn-topo" type="button">⚙️</button>
+  <button id="btn-pause-hud" class="btn-topo" type="button">⏸️</button>
+ </div>
+</div>
+<canvas id="jogo"></canvas>
+<div class="controles">
+ <div id="btn-pulo" class="pedal">PULAR ⬆</div>
+ <div id="btn-acelerar" class="pedal">ACELERAR</div>
+</div>
+<div id="tela-upgrades" class="modal">
+ <h2>🔧 GARAGEM TURBO</h2>
+ <div class="saldo-destaque">Suas Moedas: 🪙 <span id="moedas-upgrade">0</span></div>
+ <div class="veiculos-box">
+  <button id="btn-veic-carro" class="veiculo-btn" onclick="selecionarVeiculo('carro')">🏎️ CARRO</button>
+  <button id="btn-veic-moto" class="veiculo-btn" onclick="selecionarVeiculo('moto')">🏍️ MOTO + PILOTO</button>
+ </div>
+ <div class="upgrade-item"><div style="text-align:left"><strong>Motor (Velocidade)</strong><br><small>Nível <span id="lvl-motor">1</span></small></div><button class="acao" id="btn-up-motor" onclick="comprarUpgrade('motor')">🪙 <span id="custo-motor">50</span></button></div>
+ <div class="upgrade-item"><div style="text-align:left"><strong>Molas (Altura do Pulo)</strong><br><small>Nível <span id="lvl-susp">1</span></small></div><button class="acao" id="btn-up-susp" onclick="comprarUpgrade('susp')">🪙 <span id="custo-susp">50</span></button></div>
+ <div class="upgrade-item"><div style="text-align:left"><strong>Tanque de Gasolina</strong><br><small>Nível <span id="lvl-tanque">1</span></small></div><button class="acao" id="btn-up-tanque" onclick="comprarUpgrade('tanque')">🪙 <span id="custo-tanque">50</span></button></div>
+ <div style="margin-top:4px;font-size:13px"><strong>Pintura do Veículo e Capacete:</strong></div>
+ <div class="cores-lista">
+  <div class="cor-btn" style="background:#e53935" onclick="mudarCor('#e53935')"></div>
+  <div class="cor-btn" style="background:#1e88e5" onclick="mudarCor('#1e88e5')"></div>
+  <div class="cor-btn" style="background:#00e676" onclick="mudarCor('#00e676')"></div>
+  <div class="cor-btn" style="background:#ffb300" onclick="mudarCor('#ffb300')"></div>
+  <div class="cor-btn" style="background:#8e24aa" onclick="mudarCor('#8e24aa')"></div>
+  <div class="cor-btn" style="background:#263238" onclick="mudarCor('#263238')"></div>
+ </div>
+ <button class="acao fechar" onclick="fecharModais()">CORRER ▶</button>
+</div>
+<div id="tela-fases" class="modal"><h2>🗺️ FASES CONCLUÍDAS</h2><p style="font-size:13px;margin:0 0 8px;color:#ccc">Só pode selecionar fases que já passou ou a atual!</p><div id="grade-fases" class="grade-fases"></div><button class="acao fechar" onclick="fecharModais()">VOLTAR ▶</button></div>
+<div id="tela-config" class="modal"><h2>⚙️ CONFIGURAÇÕES</h2><div class="upgrade-item"><span>🔊 Efeitos Sonoros</span><button class="acao" id="btn-toggle-som" onclick="alternarSom()">LIGADO</button></div><div class="upgrade-item"><span>📳 Vibração</span><button class="acao" id="btn-toggle-vib" onclick="alternarVibracao()">LIGADA</button></div><div class="upgrade-item"><span>🗑️ Apagar Progresso</span><button class="acao" style="background:#d32f2f" onclick="resetarProgresso()">RESETAR</button></div><button class="acao fechar" onclick="fecharModais()">VOLTAR ▶</button></div>
+<div id="tela-pause" class="modal"><h2>⏸️ JOGO PAUSADO</h2><button class="acao fechar" style="background:#4caf50" onclick="fecharModais()">CONTINUAR ▶</button><button class="acao fechar" onclick="reiniciarCorrida()">REINICIAR FASE 🔄</button><button class="acao fechar" style="background:#ff9800" onclick="abrirModal('tela-upgrades')">GARAGEM 🔧</button></div>
+<div id="tela-gameover" class="modal"><h2 id="titulo-gameover" style="color:#ff5252">💥 BATEU!</h2><p id="texto-gameover" style="font-size:17px">Você atingiu um obstáculo!</p><div class="saldo-destaque">Moedas Totais: 🪙 <span id="moedas-gameover">0</span></div><button class="acao fechar" onclick="abrirModal('tela-upgrades')">IR PARA GARAGEM</button><button class="acao fechar" style="background:#4caf50" onclick="reiniciarCorrida()">TENTAR FASE DE NOVO</button></div>
+<div id="tela-vitoria" class="modal"><h2 id="titulo-vitoria" style="color:#4caf50">🏆 FASE CONCLUÍDA!</h2><p id="texto-vitoria" style="font-size:17px">Bônus de chegada!</p><div class="saldo-destaque">Moedas Totais: 🪙 <span id="moedas-vitoria">0</span></div><button class="acao fechar" style="background:#4caf50" onclick="proximaFase()">PRÓXIMA FASE ▶</button><button class="acao fechar" style="background:#ff9800" onclick="abrirModal('tela-upgrades')">IR PARA GARAGEM</button></div>
+<!-- PARTE 3 DE 4 -->
+<script>
+const canvas=document.getElementById('jogo'),ctx=canvas.getContext('2d');
+function redimensionar(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+window.addEventListener('resize',redimensionar);redimensionar();
+let audioCtx=null;
+function tocarSom(f,t,d){if(!somAtivo)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
+function vibrar(m){if(vibAtiva&&navigator.vibrate)navigator.vibrate(m)}
+const BIOMAS=[{nome:'Campo',terra:'#5d4037',topo:'#43a047',montanha:'#388e3c',obs:'#90a4ae',tipoObs:'rocha',grav:.56},{nome:'Deserto',terra:'#d4a359',topo:'#f6d365',montanha:'#c68b38',obs:'#00e676',tipoObs:'cacto',grav:.56},{nome:'Neve',terra:'#78909c',topo:'#e0f7fa',montanha:'#90a4ae',obs:'#81d4fa',tipoObs:'gelo',grav:.56},{nome:'Vulcão',terra:'#261414',topo:'#ff3d00',montanha:'#4e1a1a',obs:'#ff6e40',tipoObs:'rocha',grav:.58},{nome:'Floresta',terra:'#3e2723',topo:'#1b5e20',montanha:'#144217',obs:'#8d6e63',tipoObs:'tronco',grav:.56},{nome:'Praia',terra:'#e6c280',topo:'#fff59d',montanha:'#4dd0e1',obs:'#ff7043',tipoObs:'rocha',grav:.56},{nome:'Cânion',terra:'#8d3b24',topo:'#d84315',montanha:'#6d2b19',obs:'#bf360c',tipoObs:'cacto',grav:.57},{nome:'Pântano',terra:'#2e3b23',topo:'#558b2f',montanha:'#33521c',obs:'#7cb342',tipoObs:'tronco',grav:.56},{nome:'Lua',terra:'#424242',topo:'#bdbdbd',montanha:'#2c2c2c',obs:'#757575',tipoObs:'rocha',grav:.43},{nome:'Neon City',terra:'#120024',topo:'#00e5ff',montanha:'#240046',obs:'#ff007f',tipoObs:'gelo',grav:.56}];
+let moedas=parseInt(localStorage.getItem('st_moedas'))||0,nivelMotor=parseInt(localStorage.getItem('st_motor'))||1,nivelSusp=parseInt(localStorage.getItem('st_susp'))||1,nivelTanque=parseInt(localStorage.getItem('st_tanque'))||1,faseAtual=Math.min(100,Math.max(1,parseInt(localStorage.getItem('st_fase'))||1)),faseMaxDesbloqueada=Math.min(100,Math.max(faseAtual,parseInt(localStorage.getItem('st_fase_max'))||1)),corCarro=localStorage.getItem('st_cor')||'#e53935',veiculoAtual=localStorage.getItem('st_veiculo')||'carro',somAtivo=localStorage.getItem('st_som')!=='0',vibAtiva=localStorage.getItem('st_vib')!=='0';
+let pausado=false,fimDeJogo=false,acelerando=false,moedasPista=[],galoesPista=[],obstaculosPista=[],proximaMoedaX=400,proximoGalaoX=950,proximoObstaculoX=780,tempoDia=0,gasolina=100,gasolinaMax=100,camY=0,metaX=10000;
+const carro={x:150,y:200,vx:0,vy:0,angulo:0,velAngular:0,noChao:false};
+function getBiomaAtual(){return BIOMAS[Math.floor((faseAtual-1)/10)%BIOMAS.length]}
+function pular(){if(!pausado&&!fimDeJogo&&carro.noChao){carro.vy=-(13.2+(veiculoAtual==='moto'?.8:0)+(nivelSusp-1)*1.3);carro.noChao=false;carro.velAngular=-.012;tocarSom(260,'sine',.16);vibrar(25)}}
+function ligarBotao(id,fn){const e=document.getElementById(id);e.addEventListener('click',fn);e.addEventListener('touchstart',ev=>{ev.preventDefault();fn()})}
+ligarBotao('btn-loja-hud',()=>abrirModal('tela-upgrades'));ligarBotao('btn-fases-hud',()=>{montarGradeFases();abrirModal('tela-fases')});ligarBotao('btn-config-hud',()=>abrirModal('tela-config'));ligarBotao('btn-pause-hud',()=>{if(!fimDeJogo)abrirModal('tela-pause')});ligarBotao('btn-pulo',pular);
+const btnAcel=document.getElementById('btn-acelerar');btnAcel.addEventListener('touchstart',e=>{e.preventDefault();acelerando=true});btnAcel.addEventListener('touchend',()=>acelerando=false);btnAcel.addEventListener('mousedown',()=>acelerando=true);btnAcel.addEventListener('mouseup',()=>acelerando=false);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='d')acelerando=true;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')pular()});window.addEventListener('keyup',e=>{if(e.key==='ArrowRight'||e.key==='d')acelerando=false});
+function alturaTerreno(x){const b=canvas.height*.7,d=Math.min(2,1+faseAtual*.011),s=faseAtual*13;return b+Math.sin((x+s)*.0036)*62*d+Math.sin((x+s)*.009)*24*d+Math.cos(x*.0018)*40}
+function inclinacaoTerreno(x){return Math.atan2(alturaTerreno(x+12)-alturaTerreno(x-12),24)}
+function gerarItens(){const e=Math.max(380,640-faseAtual*2.4);while(proximaMoedaX<Math.min(metaX-200,carro.x+canvas.width+500)){moedasPista.push({x:proximaMoedaX,y:alturaTerreno(proximaMoedaX)-32,coletada:false});proximaMoedaX+=200+Math.random()*140}while(proximoGalaoX<Math.min(metaX-250,carro.x+canvas.width+600)){galoesPista.push({x:proximoGalaoX,y:alturaTerreno(proximoGalaoX)-34,coletado:false});proximoGalaoX+=1050+Math.random()*300}while(proximoObstaculoX<Math.min(metaX-300,carro.x+canvas.width+600)){obstaculosPista.push({x:proximoObstaculoX,y:alturaTerreno(proximoObstaculoX)});proximoObstaculoX+=e+Math.random()*260}}
+function salvarEAtualizarUI(){localStorage.setItem('st_moedas',moedas);localStorage.setItem('st_motor',nivelMotor);localStorage.setItem('st_susp',nivelSusp);localStorage.setItem('st_tanque',nivelTanque);localStorage.setItem('st_fase',faseAtual);localStorage.setItem('st_fase_max',faseMaxDesbloqueada);localStorage.setItem('st_cor',corCarro);localStorage.setItem('st_veiculo',veiculoAtual);localStorage.setItem('st_som',somAtivo?'1':'0');localStorage.setItem('st_vib',vibAtiva?'1':'0');document.getElementById('fase-hud').innerText=faseAtual;document.getElementById('bioma-hud').innerText=getBiomaAtual().nome;document.getElementById('moedas-hud').innerText=moedas;document.getElementById('moedas-upgrade').innerText=moedas;document.getElementById('moedas-gameover').innerText=moedas;document.getElementById('moedas-vitoria').innerText=moedas;document.getElementById('btn-veic-carro').className='veiculo-btn'+(veiculoAtual==='carro'?' selecionado':'');document.getElementById('btn-veic-moto').className='veiculo-btn'+(veiculoAtual==='moto'?' selecionado':'');document.getElementById('btn-toggle-som').innerText=somAtivo?'LIGADO':'DESLIGADO';document.getElementById('btn-toggle-som').style.background=somAtivo?'#4caf50':'#666';document.getElementById('btn-toggle-vib').innerText=vibAtiva?'LIGADA':'DESLIGADA';document.getElementById('btn-toggle-vib').style.background=vibAtiva?'#4caf50':'#666';const cM=nivelMotor*50,cS=nivelSusp*50,cT=nivelTanque*50;document.getElementById('lvl-motor').innerText=nivelMotor;document.getElementById('custo-motor').innerText=cM;document.getElementById('btn-up-motor').disabled=moedas<cM;document.getElementById('lvl-susp').innerText=nivelSusp;document.getElementById('custo-susp').innerText=cS;document.getElementById('btn-up-susp').disabled=moedas<cS;document.getElementById('lvl-tanque').innerText=nivelTanque;document.getElementById('custo-tanque').innerText=cT;document.getElementById('btn-up-tanque').disabled=moedas<cT}
+function montarGradeFases(){const g=document.getElementById('grade-fases');g.innerHTML='';for(let f=1;f<=100;f++){const b=document.createElement('button');if(f<faseMaxDesbloqueada){b.className='fase-btn';b.innerText='✅'+f;b.onclick=()=>{faseAtual=f;salvarEAtualizarUI();reiniciarCorrida()}}else if(f===faseMaxDesbloqueada){b.className='fase-btn atual';b.innerText='⭐'+f;b.onclick=()=>{faseAtual=f;salvarEAtualizarUI();reiniciarCorrida()}}else{b.className='fase-btn bloqueada';b.innerText='🔒'+f;b.disabled=true}g.appendChild(b)}}
+function selecionarVeiculo(t){veiculoAtual=t;tocarSom(480,'triangle',.12);salvarEAtualizarUI()}
+function mudarCor(c){corCarro=c;tocarSom(520,'triangle',.1);salvarEAtualizarUI()}
+function alternarSom(){somAtivo=!somAtivo;salvarEAtualizarUI()}
+function alternarVibracao(){vibAtiva=!vibAtiva;salvarEAtualizarUI()}
+function resetarProgresso(){if(confirm('Apagar progresso e voltar para Fase 1?')){localStorage.clear();moedas=0;nivelMotor=1;nivelSusp=1;nivelTanque=1;faseAtual=1;faseMaxDesbloqueada=1;corCarro='#e53935';veiculoAtual='carro';salvarEAtualizarUI();reiniciarCorrida()}}
+function comprarUpgrade(t){if(t==='motor'&&moedas>=nivelMotor*50){moedas-=nivelMotor*50;nivelMotor++;tocarSom(600,'triangle',.15)}if(t==='susp'&&moedas>=nivelSusp*50){moedas-=nivelSusp*50;nivelSusp++;tocarSom(600,'triangle',.15)}if(t==='tanque'&&moedas>=nivelTanque*50){moedas-=nivelTanque*50;nivelTanque++;tocarSom(600,'triangle',.15)}salvarEAtualizarUI()}
+function abrirModal(id){pausado=true;salvarEAtualizarUI();document.querySelectorAll('.modal').forEach(m=>m.style.display='none');document.getElementById(id).style.display='flex'}
+function fecharModais(){document.querySelectorAll('.modal').forEach(m=>m.style.display='none');pausado=false;if(fimDeJogo)reiniciarCorrida()}
+function proximaFase(){if(faseAtual<100)faseAtual++;if(faseAtual>faseMaxDesbloqueada)faseMaxDesbloqueada=faseAtual;salvarEAtualizarUI();reiniciarCorrida()}
+function dispararGameOver(t,m){fimDeJogo=true;pausado=true;tocarSom(130,'sawtooth',.35);vibrar(120);document.getElementById('titulo-gameover').innerText=t;document.getElementById('texto-gameover').innerText=m;salvarEAtualizarUI();abrirModal('tela-gameover')}
+function dispararVitoria(){fimDeJogo=true;pausado=true;tocarSom(780,'triangle',.3);vibrar([60,40,80]);const b=40+faseAtual*10;moedas+=b;if(faseAtual<100&&faseAtual+1>faseMaxDesbloqueada)faseMaxDesbloqueada=faseAtual+1;document.getElementById('titulo-vitoria').innerText=faseAtual>=100?'👑 ZEROU AS 100 FASES!':`🏆 FASE ${faseAtual} CONCLUÍDA!`;document.getElementById('texto-vitoria').innerText=`Bônus: +${b} moedas`;salvarEAtualizarUI();abrirModal('tela-vitoria')}
+    <!-- PARTE 4 DE 4 -->
+function reiniciarCorrida(){const m=400+faseAtual*60;metaX=150+m*20;document.getElementById('meta-hud').innerText=m;carro.x=150;carro.y=alturaTerreno(150)-20;carro.vx=0;carro.vy=0;carro.angulo=0;carro.velAngular=0;camY=0;gasolinaMax=100+(nivelTanque-1)*25;gasolina=gasolinaMax;moedasPista=[];galoesPista=[];obstaculosPista=[];proximaMoedaX=400;proximoGalaoX=950;proximoObstaculoX=780;fimDeJogo=false;pausado=false;document.querySelectorAll('.modal').forEach(x=>x.style.display='none')}
+function atualizar(){if(pausado||fimDeJogo)return;tempoDia+=.0007;gasolina-=(acelerando?.13:.035);const p=Math.max(0,(gasolina/gasolinaMax)*100),bf=document.getElementById('barra-gas-fill');bf.style.width=p+'%';bf.style.background=p<25?'#f44336':'#4caf50';if(gasolina<=0){dispararGameOver('⛽ SEM GASOLINA!','O combustível acabou!');return}const bi=getBiomaAtual(),vM=9.5+(veiculoAtual==='moto'?.6:0)+nivelMotor*1.4,ac=.16+nivelMotor*.03,inc=inclinacaoTerreno(carro.x);if(carro.noChao){if(acelerando)carro.vx=Math.min(vM,carro.vx+ac-Math.sin(inc)*.1);else{carro.vx*=.985;carro.vx+=Math.sin(inc)*.16}carro.vy=Math.tan(inc)*carro.vx;carro.angulo+=(inc-carro.angulo)*.35;carro.velAngular=0}else{if(acelerando)carro.velAngular-=.0024;else carro.angulo+=(0-carro.angulo)*.05;carro.velAngular*=.94;carro.angulo+=carro.velAngular}carro.vy+=bi.grav;carro.x+=carro.vx;carro.y+=carro.vy;if(carro.x<50){carro.x=50;carro.vx=0}const cY=alturaTerreno(carro.x);if(carro.y+18>=cY){if(Math.abs(Math.atan2(Math.sin(carro.angulo),Math.cos(carro.angulo)))>1.75){carro.y=cY-10;dispararGameOver('💥 CAPOTOU!','Caiu de cabeça para baixo!');return}carro.y=cY-18;carro.noChao=true}else carro.noChao=false;camY+=(carro.y-canvas.height*.62-camY)*.12;document.getElementById('distancia-hud').innerText=Math.max(0,Math.floor((carro.x-150)/20));if(carro.x>=metaX){carro.angulo=0;dispararVitoria();return}gerarItens();for(let m of moedasPista)if(!m.coletada&&Math.hypot(carro.x-m.x,carro.y-m.y)<46){m.coletada=true;moedas+=10;tocarSom(880,'sine',.09);salvarEAtualizarUI()}for(let g of galoesPista)if(!g.coletado&&Math.hypot(carro.x-g.x,carro.y-g.y)<48){g.coletado=true;gasolina=gasolinaMax;tocarSom(440,'triangle',.18)}for(let o of obstaculosPista)if(Math.abs(carro.x-o.x)<32&&carro.y+14>o.y-32){dispararGameOver('💥 BATEU!','Você atingiu um obstáculo!');return}}
+function desenhar(){const bi=getBiomaAtual(),fn=(bi.nome==='Lua'||bi.nome==='Neon City')?1:(Math.sin(tempoDia)+1)/2;ctx.fillStyle=`rgb(${Math.round(120*(1-fn)+12*fn)},${Math.round(195*(1-fn)+18*fn)},${Math.round(240*(1-fn)+45*fn)})`;ctx.fillRect(0,0,canvas.width,canvas.height);if(fn>.45){ctx.fillStyle=`rgba(255,255,255,${(fn-.45)*1.6})`;for(let i=0;i<25;i++)ctx.fillRect((i*137)%canvas.width,(i*73)%(canvas.height*.45),2,2)}ctx.beginPath();ctx.arc(canvas.width*.82,canvas.height*.18,28,0,Math.PI*2);ctx.fillStyle=fn>.5?'#f5f5f5':'#ffeb3b';ctx.fill();const camX=carro.x-canvas.width*.22;ctx.fillStyle=`rgba(255,255,255,${.75*(1-fn*.7)})`;for(let i=0;i<5;i++){const nx=((i*320-camX*.15)%(canvas.width+200)+canvas.width+200)%(canvas.width+200)-100,ny=65+(i%3)*38;ctx.beginPath();ctx.arc(nx,ny,22,0,Math.PI*2);ctx.arc(nx+20,ny-6,26,0,Math.PI*2);ctx.arc(nx+42,ny,20,0,Math.PI*2);ctx.fill()}ctx.beginPath();ctx.moveTo(0,canvas.height);for(let sx=0;sx<=canvas.width+40;sx+=40){const mx=camX*.35+sx;ctx.lineTo(sx,canvas.height*.56+Math.sin(mx*.0025)*70+Math.cos(mx*.006)*30-camY*.3)}ctx.lineTo(canvas.width,canvas.height);ctx.closePath();ctx.fillStyle=bi.montanha;ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(0,canvas.height);for(let sx=0;sx<=canvas.width+20;sx+=15)ctx.lineTo(sx,alturaTerreno(camX+sx)-camY);ctx.lineTo(canvas.width,canvas.height);ctx.closePath();ctx.fillStyle=bi.terra;ctx.fill();ctx.beginPath();for(let sx=0;sx<=canvas.width+20;sx+=15){const wy=alturaTerreno(camX+sx)-camY;if(sx===0)ctx.moveTo(sx,wy);else ctx.lineTo(sx,wy)}ctx.lineWidth=11;ctx.strokeStyle=bi.topo;ctx.stroke();if(metaX>camX-80&&metaX<camX+canvas.width+80){const mx=metaX-camX,my=alturaTerreno(metaX)-camY;ctx.fillStyle='#fff';ctx.fillRect(mx-4,my-115,8,115);for(let r=0;r<4;r++)for(let c=0;c<6;c++){ctx.fillStyle=(r+c)%2===0?'#000':'#fff';ctx.fillRect(mx+4+c*10,my-115+r*10,10,10)}}for(let o of obstaculosPista)if(o.x>camX-60&&o.x<camX+canvas.width+60){const ox=o.x-camX,oy=o.y-camY;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle=bi.obs;if(bi.tipoObs==='cacto'){ctx.fillRect(ox-9,oy-44,18,44);ctx.strokeRect(ox-9,oy-44,18,44);ctx.fillRect(ox-20,oy-32,11,8);ctx.strokeRect(ox-20,oy-32,11,8);ctx.fillRect(ox+9,oy-26,11,8);ctx.strokeRect(ox+9,oy-26,11,8)}else if(bi.tipoObs==='gelo'){ctx.beginPath();ctx.moveTo(ox-20,oy);ctx.lineTo(ox,oy-44);ctx.lineTo(ox+20,oy);ctx.closePath();ctx.fill();ctx.stroke()}else if(bi.tipoObs==='tronco'){ctx.fillRect(ox-16,oy-34,32,34);ctx.strokeRect(ox-16,oy-34,32,34)}else{ctx.beginPath();ctx.arc(ox,oy-2,24,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke()}const aY=oy-58+Math.sin(Date.now()*.008)*3;ctx.fillStyle='#ffeb3b';ctx.beginPath();ctx.moveTo(ox,aY-12);ctx.lineTo(ox-11,aY+6);ctx.lineTo(ox+11,aY+6);ctx.closePath();ctx.fill();ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#d50000';ctx.font='bold 13px Arial';ctx.fillText('!',ox-2,aY+4)}for(let m of moedasPista)if(!m.coletada&&m.x>camX-50&&m.x<camX+canvas.width+50){ctx.beginPath();ctx.arc(m.x-camX,m.y-camY,13,0,Math.PI*2);ctx.fillStyle='#ffd700';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ff8f00';ctx.stroke()}for(let g of galoesPista)if(!g.coletado&&g.x>camX-50&&g.x<camX+canvas.width+50){const gx=g.x-camX,gy=g.y-camY;ctx.fillStyle='#e53935';ctx.fillRect(gx-12,gy-16,24,30);ctx.fillStyle='#ffeb3b';ctx.fillRect(gx-6,gy-21,12,5);ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.fillText('G',gx-4,gy+4)}ctx.save();ctx.translate(carro.x-camX,carro.y-camY);ctx.rotate(carro.angulo);if(veiculoAtual==='moto'){ctx.fillStyle='#263238';ctx.fillRect(-10,-28,12,18);ctx.fillStyle='#1565c0';ctx.fillRect(-8,-12,14,14);ctx.fillStyle='#ffb74d';ctx.fillRect(-2,-25,16,5);ctx.fillStyle=corCarro;ctx.beginPath();ctx.arc(-3,-36,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#81d4fa';ctx.fillRect(0,-39,7,5);ctx.strokeStyle='#bdbdbd';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-22,8);ctx.lineTo(-4,-8);ctx.lineTo(14,-14);ctx.lineTo(24,8);ctx.stroke();ctx.fillStyle=corCarro;ctx.beginPath();ctx.moveTo(-24,-10);ctx.lineTo(12,-16);ctx.lineTo(22,-8);ctx.lineTo(-10,-2);ctx.closePath();ctx.fill();ctx.fillStyle='#111';ctx.fillRect(-16,-12,16,4)}else{ctx.fillStyle='#212121';ctx.fillRect(-36,-24,6,12);ctx.fillRect(-42,-26,14,4);ctx.fillStyle=corCarro;ctx.beginPath();ctx.moveTo(-36,4);ctx.lineTo(-34,-12);ctx.lineTo(-12,-24);ctx.lineTo(14,-24);ctx.lineTo(38,-10);ctx.lineTo(40,4);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-35,-6,73,4);ctx.fillStyle='#90caf9';ctx.beginPath();ctx.moveTo(-10,-21);ctx.lineTo(11,-21);ctx.lineTo(24,-11);ctx.lineTo(-10,-11);ctx.closePath();ctx.fill()}if(fn>.45){ctx.fillStyle='rgba(255,255,180,.35)';ctx.beginPath();ctx.moveTo(26,-8);ctx.lineTo(140,-25);ctx.lineTo(140,20);ctx.closePath();ctx.fill()}for(let rx of[-22,22]){ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(rx,8,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cfd8dc';ctx.beginPath();ctx.arc(rx,8,5,0,Math.PI*2);ctx.fill()}ctx.restore()}
+function loop(){atualizar();desenhar();requestAnimationFrame(loop)}
+salvarEAtualizarUI();reiniciarCorrida();loop();
+</script>
 </body>
 </html>
-
-}
-
-            
